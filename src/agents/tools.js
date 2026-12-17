@@ -107,7 +107,7 @@ export function createTools(config, findingsByKey, ctx) {
       if (!files.includes(pinFileFor(key))) {
         throw reject(key, attempt, "pins", "gate", "no pin file was written", `${pinFileFor(key)} was not created.`);
       }
-      const commit = await commitAll(wt.dir, `nit: pin current behaviour of ${f.file}:${f.line}${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
+      const commit = await commitAll(wt.dir, `nit: pin current behaviour of ${f.file}:${f.line}${attemptSuffix(attempt)}`);
       ctx.patch(key, { lastPinCommit: commit ?? entry.lastPinCommit, pinCasesClaimed: run.result?.cases ?? null, branchesCovered: run.result?.branchesCovered ?? null });
       return { key, attempt, branch: wt.branch, pinFile: pinFileFor(key), cases: run.result?.cases ?? null, commit, diffStat: await diffStat(wt.dir, wt.base) };
     }
@@ -160,7 +160,7 @@ export function createTools(config, findingsByKey, ctx) {
       const entry = ctx.entry(key);
       effect("surgeon", "refactor", key, { phase: "start", attempt });
       const feedback = feedbackFor(entry, attempt, (stage) => REFACTOR_STAGES.has(stage));
-      const previous = feedback ? (entry.refactorCommits ?? {})[attempt - 1] : null;
+      const previous = feedback ? entry.refactorCommits?.[attempt - 1] : null;
       const wt = await freshWorktree(config, key, { startAt: previous ?? entry.pinsCommit });
       const run = await refactorWithTirion(f, {
         cwd: wt.dir,
@@ -181,8 +181,8 @@ export function createTools(config, findingsByKey, ctx) {
 
       if (run.rateLimited) throw reject(key, attempt, "refactor", "rate_limited", `model rate limit did not clear after ${run.waitedMinutes} min of backoff`);
       if (run.result?.outcome === "needs-human") throw reject(key, attempt, "refactor", "needs_human", run.result.summary ?? "the Surgeon could not refactor it safely");
-      const commit = await commitAll(wt.dir, `nit: reduce cognitive complexity of ${f.file}:${f.line}${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
-      ctx.patch(key, { refactorCommits: { ...(entry.refactorCommits ?? {}), [attempt]: commit ?? previous ?? entry.pinsCommit } });
+      const commit = await commitAll(wt.dir, `nit: reduce cognitive complexity of ${f.file}:${f.line}${attemptSuffix(attempt)}`);
+      ctx.patch(key, { refactorCommits: { ...entry.refactorCommits, [attempt]: commit ?? previous ?? entry.pinsCommit } });
       if (!run.result) throw reject(key, attempt, "refactor", "gate", `Tirion ended without a NIT_RESULT line (outcome ${run.outcome}, exit ${run.exitCode})`, "Your answer did not end with the NIT_RESULT line. Finish the refactor and end with it.");
       if (!commit) throw reject(key, attempt, "refactor", "gate", "the Surgeon changed nothing", "No change was made. Refactor the function, or report needs-human.");
       return { key, attempt, outcome: run.result.outcome, summary: run.result.summary ?? null, commit, diffStat: await diffStat(wt.dir, entry.pinsCommit) };
@@ -253,7 +253,7 @@ export function createTools(config, findingsByKey, ctx) {
         const problems = [];
         if (!verdict.findingGone) problems.push(`SonarQube still reports the target: "${f.message}" in ${f.file}`);
         for (const issue of verdict.newIssues) problems.push(`new issue ${issue.rule} in ${issue.file} line(s) ${issue.lines.join(", ")}: ${issue.message}`);
-        if (verdict.gate !== "OK") problems.push(`quality gate ${verdict.gate}: ${verdict.failedConditions.map((c) => `${c.metric}=${c.actual} (threshold ${c.threshold})`).join(", ")}`);
+        if (verdict.gate !== "OK") problems.push(`quality gate ${verdict.gate}: ${verdict.failedConditions.map(describeCondition).join(", ")}`);
         throw reject(key, attempt, "sonar", "gate", problems.join("; "), `SonarQube rejected the refactor:\n- ${problems.join("\n- ")}`);
       }
       return { key, attempt, ...verdict };
@@ -294,6 +294,15 @@ export function createTools(config, findingsByKey, ctx) {
   return [pinBehaviour, checkPins, refactor, verifyRefactor, sonarCheck, openPr];
 }
 
+const attemptSuffix = (attempt) => (attempt > 1 ? ` (attempt ${attempt})` : "");
+const describeCondition = (c) => `${c.metric}=${c.actual} (threshold ${c.threshold})`;
+
+function rejectionSummary(rejections = []) {
+  if (!rejections.length) return "";
+  const list = rejections.map((r) => `${r.stage}: ${r.reason}`).join("; ").slice(0, 600);
+  return ` (earlier rejections: ${list})`;
+}
+
 export function prBody(config, f, entry, attempt, stat) {
   const sonar = entry.sonar ?? {};
   const suite = entry.tests?.suite ?? [];
@@ -310,7 +319,7 @@ export function prBody(config, f, entry, attempt, stat) {
 3. **Verified.** Full suite incl. pins: ${suite.filter((r) => r.passed).length}/3 green runs (${suite[0]?.tests ?? "?"} tests). eslint, prettier and tsc: ${(entry.tests?.static ?? []).map((r) => `${r.name} ${r.passed ? "✓" : "✗"}`).join(", ") || "?"}.
 4. **SonarQube.** Complexity finding ${sonar.findingGone ? "gone" : "still present"}, ${sonar.newIssues?.length ?? "?"} new issue(s) (no new S3776 in any helper), quality gate **${sonar.gate ?? "?"}** ([analysis](${sonar.dashboard ?? config.sonar.url})).
 
-Attempts: ${attempt}${entry.rejections?.length ? ` (earlier rejections: ${entry.rejections.map((r) => `${r.stage}: ${r.reason}`).join("; ").slice(0, 600)})` : ""}.
+Attempts: ${attempt}${rejectionSummary(entry.rejections)}.
 
 \`\`\`
 ${stat}
