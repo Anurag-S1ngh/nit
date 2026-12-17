@@ -123,3 +123,5 @@
 {"ts":"2026-12-17T17:24:16.280Z","pid":61168,"event":"finding.started","agent":"shift","position":"14/40","key":"AaKEUXB1m63tdnHQRI7U","file":"plugins/cleanupIds.js","line":157,"rule":"javascript:S3776","attempt":1,"step":"pin"}
 {"ts":"2026-12-17T17:25:30.495Z","pid":61168,"event":"step.done","agent":"pinner","position":"14/40","key":"AaKEUXB1m63tdnHQRI7U","attempt":1,"step":"pin","superstep":1}
 {"ts":"2026-12-17T17:25:38.326Z","pid":61168,"event":"step.done","agent":"verifier","position":"14/40","key":"AaKEUXB1m63tdnHQRI7U","attempt":1,"step":"check_pins","superstep":2}
+{"ts":"2026-12-17T17:26:16.549Z","pid":70219,"event":"shift.resumed","agent":"shift","restarts":2,"done":13,"total":40,"message":"Resumed at target 14/40 (AaKEUXB1m63tdnHQRI7U), attempt 1, step=refactor"}
+{"ts":"2026-12-17T17:26:16.558Z","pid":70219,"event":"finding.resumed","agent":"shift","position":"14/40","key":"AaKEUXB1m63tdnHQRI7U","file":"plugins/cleanupIds.js","line":157,"rule":"javascript:S3776","attempt":1,"step":"refactor"}
