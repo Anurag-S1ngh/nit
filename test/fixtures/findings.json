@@ -1,0 +1,70 @@
+[
+  {
+    "key": "AaKEUXAJm63tdnHQRI57",
+    "rule": "javascript:S3776",
+    "file": "plugins/reusePaths.js",
+    "line": 77,
+    "message": "Refactor this function to reduce its Cognitive Complexity from 86 to the 15 allowed.",
+    "complexity": 86,
+    "allowed": 15,
+    "score": 77,
+    "reasons": [
+      "very large"
+    ]
+  },
+  {
+    "key": "AaKEUW_-m63tdnHQRI53",
+    "rule": "javascript:S3776",
+    "file": "plugins/inlineStyles.js",
+    "line": 182,
+    "message": "Refactor this function to reduce its Cognitive Complexity from 60 to the 15 allowed.",
+    "complexity": 60,
+    "allowed": 15,
+    "score": 60,
+    "reasons": []
+  },
+  {
+    "key": "AaKEUXCcm63tdnHQRI7g",
+    "rule": "javascript:S3776",
+    "file": "lib/svgo/coa.js",
+    "line": 93,
+    "message": "Refactor this function to reduce its Cognitive Complexity from 59 to the 15 allowed.",
+    "complexity": 59,
+    "allowed": 15,
+    "score": 59,
+    "reasons": []
+  },
+  {
+    "key": "AaKEUXCxm63tdnHQRI7y",
+    "rule": "javascript:S3776",
+    "file": "lib/path.js",
+    "line": 141,
+    "message": "Refactor this function to reduce its Cognitive Complexity from 58 to the 15 allowed.",
+    "complexity": 58,
+    "allowed": 15,
+    "score": 58,
+    "reasons": []
+  },
+  {
+    "key": "AaKEUW-im63tdnHQRI5K",
+    "rule": "javascript:S3776",
+    "file": "plugins/convertColors.js",
+    "line": 95,
+    "message": "Refactor this function to reduce its Cognitive Complexity from 55 to the 15 allowed.",
+    "complexity": 55,
+    "allowed": 15,
+    "score": 55,
+    "reasons": []
+  },
+  {
+    "key": "AaKEUXB9m63tdnHQRI7X",
+    "rule": "javascript:S3776",
+    "file": "plugins/removeHiddenElems.js",
+    "line": 164,
+    "message": "Refactor this function to reduce its Cognitive Complexity from 51 to the 15 allowed.",
+    "complexity": 51,
+    "allowed": 15,
+    "score": 51,
+    "reasons": []
+  }
+]
