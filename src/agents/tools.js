@@ -182,10 +182,16 @@ export function createTools(config, findingsByKey, ctx) {
       if (run.rateLimited) throw reject(key, attempt, "refactor", "rate_limited", `model rate limit did not clear after ${run.waitedMinutes} min of backoff`);
       if (run.result?.outcome === "needs-human") throw reject(key, attempt, "refactor", "needs_human", run.result.summary ?? "the Surgeon could not refactor it safely");
       const commit = await commitAll(wt.dir, `nit: reduce cognitive complexity of ${f.file}:${f.line}${attemptSuffix(attempt)}`);
-      ctx.patch(key, { refactorCommits: { ...entry.refactorCommits, [attempt]: commit ?? previous ?? entry.pinsCommit } });
-      if (!run.result) throw reject(key, attempt, "refactor", "gate", `Tirion ended without a NIT_RESULT line (outcome ${run.outcome}, exit ${run.exitCode})`, "Your answer did not end with the NIT_RESULT line. Finish the refactor and end with it.");
-      if (!commit) throw reject(key, attempt, "refactor", "gate", "the Surgeon changed nothing", "No change was made. Refactor the function, or report needs-human.");
-      return { key, attempt, outcome: run.result.outcome, summary: run.result.summary ?? null, commit, diffStat: await diffStat(wt.dir, entry.pinsCommit) };
+      const head = commit ?? previous ?? entry.pinsCommit;
+      ctx.patch(key, { refactorCommits: { ...entry.refactorCommits, [attempt]: head } });
+      // What counts is the code on the branch, not the answer's last line: a refactor that is already
+      // there (from this attempt or the previous one) goes to the Verifier.
+      const refactored = (await changedFiles(wt.dir, entry.pinsCommit)).length > 0;
+      if (!refactored) {
+        const why = run.result ? "the Surgeon changed nothing" : `Tirion ended without a change or a NIT_RESULT line (outcome ${run.outcome}, exit ${run.exitCode})`;
+        throw reject(key, attempt, "refactor", "gate", why, "No change was made. Refactor the function, or report needs-human.");
+      }
+      return { key, attempt, outcome: run.result?.outcome ?? "refactored", summary: run.result?.summary ?? null, commit: head, diffStat: await diffStat(wt.dir, entry.pinsCommit) };
     }
   });
 
