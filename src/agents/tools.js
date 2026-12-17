@@ -1,25 +1,44 @@
+import { existsSync } from "node:fs";
+import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { tool } from "@future-agi/omega-core";
-import { appendJsonLine } from "../store.js";
-import { changedFiles, commitAll, diffStat, freshWorktree, worktreeFor } from "../live/git.js";
+import { checkDiff } from "../guard.js";
+import { changedFiles, commitAll, detachedWorktree, diffStat, diffText, freshWorktree, git, worktreeFor } from "../live/git.js";
+import { openDraftPr } from "../live/github.js";
 import { pinFileFor, pinWithTirion } from "../live/pinner.js";
-import { runThrice } from "../live/verifier.js";
+import { sonarVerdict } from "../live/sonar-scan.js";
+import { refactorWithTirion } from "../live/surgeon.js";
+import { runSuiteThrice, runThrice, runVitest, staticChecks } from "../live/verifier.js";
+import { appendJsonLine } from "../store.js";
+
+/** A Verifier rejection: the shift sends the feedback back to the Pinner or Surgeon (or stops, by kind). */
+export class Rejection extends Error {
+  constructor(kind, reason) {
+    super(`${kind}: ${reason}`);
+    this.kind = kind;
+  }
+}
+
+/** Stages whose rejection goes back to the Surgeon (the pins are already accepted by then). */
+export const REFACTOR_STAGES = new Set(["refactor", "guard", "tests", "static", "sonar"]);
 
 /**
  * The crew's hands, as Omega tools. Each tool belongs to one agent:
  *   Pinner   → pin_behaviour    (Tirion writes characterization tests that capture today's behaviour)
- *   Verifier → check_pins       (pins pass 3× on unchanged code, so they are stable and real)
+ *   Verifier → check_pins       (pins pass 3× on unchanged code and pass lint/format/typecheck)
  *   Surgeon  → refactor         (Tirion refactors the one function; pinned tests are read-only)
- *   Verifier → verify_refactor  (pins + full suite 3×, SonarQube: complexity down, no new issues, gate green)
- *   Verifier → open_pr          (draft PR, reused if one is already open for the branch)
+ *   Verifier → verify_refactor  (diff guard, full suite incl. pins 3× with coverage, eslint/prettier/tsc)
+ *   Verifier → sonar_check      (SonarQube: complexity finding gone, nothing new, quality gate green)
+ *   Verifier → open_pr          (draft PR, reused if one already exists for the branch)
  *
- * NIT_MODE=stub: every tool records the start and end of its effect and waits a moment (pipeline
- * and kill/restart proofs). NIT_MODE=live: pin_behaviour and check_pins are real (Tirion in a git
- * worktree, vitest three times); refactor, verify_refactor and open_pr are still stubs (Phase 3).
- * Every tool is idempotent (work happens on branch nit/<key>, reset before each attempt), so Omega's
- * durable journal may safely re-run a step that was in flight when the process died.
+ * NIT_MODE=stub fakes every side effect (pipeline and kill/restart proofs); NIT_MODE=live uses
+ * Tirion, vitest, the target's linters, SonarQube Cloud and GitHub. Every tool is idempotent: work
+ * happens on branch nit/<key>, reset to a recorded commit before each step, so Omega's durable
+ * journal may safely re-run a step that was in flight when the process died.
+ *
+ * `ctx` is the shift's view of the ledger, where tools record costs, results and rejections.
  */
-export function createTools(config, findingsByKey) {
+export function createTools(config, findingsByKey, ctx) {
   const effect = (agent, toolName, key, extra = {}) =>
     appendJsonLine(config.effectsFile, { ts: new Date().toISOString(), pid: process.pid, agent, tool: toolName, key, ...extra });
 
@@ -35,98 +54,266 @@ export function createTools(config, findingsByKey) {
     effect(agent, toolName, key, { phase: "end", ...extra });
   };
 
+  const reject = (key, attempt, stage, kind, reason, feedback = reason) => {
+    ctx.reject(key, { attempt, stage, kind, reason, feedback });
+    return new Rejection(kind, reason);
+  };
+
+  const attemptOf = (raw) => Number(raw ?? 1);
+  const extra = (attempt) => (attempt > 1 ? { attempt } : {});
+  const coverageDir = (key) => join(config.stateDir, "coverage", key);
+  const baseline = async () => (await detachedWorktree(config, "baseline", await git(config.targetDir, "rev-parse", "HEAD"))).dir;
+  const feedbackFor = (entry, attempt, stages) =>
+    attempt > 1 && entry.lastRejection && stages(entry.lastRejection.stage) ? entry.feedback : null;
+
   const pinBehaviour = tool({
     name: "pin_behaviour",
     description: "Pinner: have Tirion write characterization tests that capture the target function's current behaviour, edge cases included.",
-    inputSchema: { key: "string" },
+    // Safe to repeat: the worktree is reset to the base (or the previous pin attempt) first.
     annotations: { idempotent: true },
     mutating: true,
-    execute: async ({ key }) => {
+    inputSchema: { key: "string", attempt: "string" },
+    execute: async ({ key, attempt: raw }) => {
       const f = finding(key);
+      const attempt = attemptOf(raw);
+      const entry = ctx.entry(key);
+      if (entry.pinsCommit) return { key, attempt, skipped: "pins already accepted", pinsCommit: entry.pinsCommit };
       if (config.mode !== "live") {
-        await stubWork("pinner", "pin_behaviour", key);
-        return { key, branch: `nit/${key}`, pinFile: pinFileFor(key), cases: 12, target: `${f.file}:${f.line}` };
+        await stubWork("pinner", "pin_behaviour", key, extra(attempt));
+        return { key, attempt, branch: `nit/${key}`, pinFile: pinFileFor(key), cases: 12, target: `${f.file}:${f.line}` };
       }
-      effect("pinner", "pin_behaviour", key, { phase: "start" });
-      const wt = await freshWorktree(config, key);
-      const run = await pinWithTirion(f, { cwd: wt.dir, timeoutSeconds: config.tirionTimeoutSeconds });
+      effect("pinner", "pin_behaviour", key, { phase: "start", attempt });
+      const feedback = feedbackFor(entry, attempt, (stage) => stage === "pins");
+      const wt = await freshWorktree(config, key, { startAt: feedback ? entry.lastPinCommit ?? undefined : undefined });
+      const run = await pinWithTirion(f, {
+        cwd: wt.dir,
+        timeoutSeconds: config.tirionTimeoutSeconds,
+        feedback,
+        resume: entry.pinnerSessionId,
+        previousSessionCostUsd: entry.pinnerSessionCostUsd,
+        onBackoff: (info) => ctx.log("tirion.backoff", { agent: "pinner", key, ...info })
+      });
+      ctx.addCost(key, run.costUsd ?? 0);
+      ctx.patch(key, { pinnerSessionId: run.sessionId ?? entry.pinnerSessionId, pinnerSessionCostUsd: run.sessionCostUsd ?? entry.pinnerSessionCostUsd });
+      effect("pinner", "pin_behaviour", key, { phase: "end", attempt, cases: run.result?.cases, costUsd: run.costUsd });
+
+      if (run.rateLimited) throw reject(key, attempt, "pins", "rate_limited", `model rate limit did not clear after ${run.waitedMinutes} min of backoff`);
       const files = await changedFiles(wt.dir, wt.base);
       // Pinning must not touch source: anything other than the pin file is a contract breach.
       const offContract = files.filter((file) => file !== pinFileFor(key));
-      const commit = files.includes(pinFileFor(key)) && offContract.length === 0
-        ? await commitAll(wt.dir, `nit: pin current behaviour of ${f.file}:${f.line}`)
-        : null;
-      const out = {
-        key,
-        branch: wt.branch,
-        base: wt.base,
-        pinFile: pinFileFor(key),
-        target: `${f.file}:${f.line}`,
-        cases: run.result?.cases ?? null,
-        branchesCovered: run.result?.branchesCovered ?? null,
-        filesChanged: files,
-        offContract,
-        diffStat: commit ? await diffStat(wt.dir, wt.base) : "",
-        commit,
-        tirion: { sessionId: run.sessionId, outcome: run.outcome, exitCode: run.exitCode, costUsd: run.costUsd }
-      };
-      effect("pinner", "pin_behaviour", key, { phase: "end", commit, cases: out.cases, offContract, costUsd: run.costUsd });
-      return out;
+      if (offContract.length) {
+        throw reject(key, attempt, "pins", "gate", `pinning changed other files: ${offContract.join(", ")}`, `You changed files other than ${pinFileFor(key)}: ${offContract.join(", ")}. Revert them; only the pin file may change.`);
+      }
+      if (!files.includes(pinFileFor(key))) {
+        throw reject(key, attempt, "pins", "gate", "no pin file was written", `${pinFileFor(key)} was not created.`);
+      }
+      const commit = await commitAll(wt.dir, `nit: pin current behaviour of ${f.file}:${f.line}${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
+      ctx.patch(key, { lastPinCommit: commit ?? entry.lastPinCommit, pinCasesClaimed: run.result?.cases ?? null, branchesCovered: run.result?.branchesCovered ?? null });
+      return { key, attempt, branch: wt.branch, pinFile: pinFileFor(key), cases: run.result?.cases ?? null, commit, diffStat: await diffStat(wt.dir, wt.base) };
     }
   });
 
   const checkPins = tool({
     name: "check_pins",
-    description: "Verifier: run the pinned tests three times on the unchanged code; they must pass every time and cover the function.",
-    inputSchema: { key: "string" },
+    description: "Verifier: the pins must pass three runs in a row on unchanged code, and pass lint, format and typecheck.",
     annotations: { idempotent: true },
-    execute: async ({ key }) => {
+    inputSchema: { key: "string", attempt: "string" },
+    execute: async ({ key, attempt: raw }) => {
+      const attempt = attemptOf(raw);
+      const entry = ctx.entry(key);
+      if (entry.pinsCommit) return { key, attempt, skipped: "pins already accepted", pinsCommit: entry.pinsCommit };
       if (config.mode !== "live") {
-        await stubWork("verifier", "check_pins", key);
-        return { key, stable: true, runs: 3 };
+        await stubWork("verifier", "check_pins", key, extra(attempt));
+        ctx.patch(key, { pinsCommit: `stub-pins-${key}`, pinCases: 12 });
+        return { key, attempt, stable: true, runs: 3 };
       }
-      effect("verifier", "check_pins", key, { phase: "start" });
-      const result = await runThrice(worktreeFor(config, key), pinFileFor(key));
-      effect("verifier", "check_pins", key, { phase: "end", passed: result.passed });
-      return { key, stable: result.passed, ...result };
+      effect("verifier", "check_pins", key, { phase: "start", attempt });
+      const dir = worktreeFor(config, key);
+      const runs = await runThrice(dir, pinFileFor(key));
+      const lint = runs.passed ? await staticChecks(dir, pinFileFor(key)) : { passed: false, results: [] };
+      effect("verifier", "check_pins", key, { phase: "end", attempt, passed: runs.passed && lint.passed });
+      if (!runs.passed) throw reject(key, attempt, "pins", "gate", "pins failed or are flaky on unchanged code", `The pins did not pass three runs in a row on the unchanged code:\n${runs.feedback}`);
+      if (!lint.passed) {
+        const failed = lint.results.filter((r) => !r.passed);
+        throw reject(key, attempt, "pins", "gate", `pin file fails ${failed.map((r) => r.name).join(", ")}`, failed.map((r) => `${r.name}:\n${r.output}`).join("\n"));
+      }
+      const pinsCommit = await git(dir, "rev-parse", "HEAD");
+      ctx.patch(key, { pinsCommit, pinCases: runs.runs[0].tests });
+      return { key, attempt, stable: true, cases: runs.runs[0].tests, pinsCommit };
     }
   });
 
   const refactor = tool({
     name: "refactor",
     description: "Surgeon: have Tirion refactor the one function to cut its cognitive complexity without changing behaviour.",
-    inputSchema: { key: "string" },
+    // Safe to repeat: the worktree is reset to the accepted pins (or the previous attempt's refactor) first.
     annotations: { idempotent: true },
     mutating: true,
-    execute: async ({ key }) => {
+    inputSchema: { key: "string", attempt: "string" },
+    execute: async ({ key, attempt: raw }) => {
       const f = finding(key);
-      await stubWork("surgeon", "refactor", key);
-      return { key, filesChanged: [f.file], complexityBefore: f.complexity, complexityAfter: Math.min(f.allowed, f.complexity ?? f.allowed) };
+      const attempt = attemptOf(raw);
+      if (config.mode !== "live") {
+        await stubWork("surgeon", "refactor", key, extra(attempt));
+        return { key, attempt, outcome: "refactored" };
+      }
+      const entry = ctx.entry(key);
+      effect("surgeon", "refactor", key, { phase: "start", attempt });
+      const feedback = feedbackFor(entry, attempt, (stage) => REFACTOR_STAGES.has(stage));
+      const previous = feedback ? (entry.refactorCommits ?? {})[attempt - 1] : null;
+      const wt = await freshWorktree(config, key, { startAt: previous ?? entry.pinsCommit });
+      const run = await refactorWithTirion(f, {
+        cwd: wt.dir,
+        timeoutSeconds: config.tirionTimeoutSeconds,
+        feedback,
+        resume: entry.surgeonSessionId,
+        previousSessionCostUsd: entry.surgeonSessionCostUsd,
+        onBackoff: (info) => ctx.log("tirion.backoff", { agent: "surgeon", key, ...info })
+      });
+      ctx.addCost(key, run.costUsd ?? 0);
+      ctx.patch(key, {
+        surgeonSessionId: run.sessionId ?? entry.surgeonSessionId,
+        surgeonSessionCostUsd: run.sessionCostUsd ?? entry.surgeonSessionCostUsd,
+        strategy: run.result?.outcome ?? null,
+        summary: run.result?.summary ?? null
+      });
+      effect("surgeon", "refactor", key, { phase: "end", attempt, outcome: run.result?.outcome, costUsd: run.costUsd });
+
+      if (run.rateLimited) throw reject(key, attempt, "refactor", "rate_limited", `model rate limit did not clear after ${run.waitedMinutes} min of backoff`);
+      if (run.result?.outcome === "needs-human") throw reject(key, attempt, "refactor", "needs_human", run.result.summary ?? "the Surgeon could not refactor it safely");
+      const commit = await commitAll(wt.dir, `nit: reduce cognitive complexity of ${f.file}:${f.line}${attempt > 1 ? ` (attempt ${attempt})` : ""}`);
+      ctx.patch(key, { refactorCommits: { ...(entry.refactorCommits ?? {}), [attempt]: commit ?? previous ?? entry.pinsCommit } });
+      if (!run.result) throw reject(key, attempt, "refactor", "gate", `Tirion ended without a NIT_RESULT line (outcome ${run.outcome}, exit ${run.exitCode})`, "Your answer did not end with the NIT_RESULT line. Finish the refactor and end with it.");
+      if (!commit) throw reject(key, attempt, "refactor", "gate", "the Surgeon changed nothing", "No change was made. Refactor the function, or report needs-human.");
+      return { key, attempt, outcome: run.result.outcome, summary: run.result.summary ?? null, commit, diffStat: await diffStat(wt.dir, entry.pinsCommit) };
     }
   });
 
   const verifyRefactor = tool({
     name: "verify_refactor",
-    description: "Verifier: pinned tests and the full suite pass 3×; SonarQube shows complexity down, coverage not down, no new issues, gate green.",
-    inputSchema: { key: "string" },
+    description: "Verifier: diff guard (pins untouched, one file), full suite with the pins three times, eslint, prettier and tsc.",
     annotations: { idempotent: true },
-    execute: async ({ key }) => {
-      await stubWork("verifier", "verify_refactor", key);
-      return { key, pinsPass: true, suitePass: true, complexityDropped: true, newIssues: 0, gate: "OK" };
+    inputSchema: { key: "string", attempt: "string" },
+    execute: async ({ key, attempt: raw }) => {
+      const f = finding(key);
+      const attempt = attemptOf(raw);
+      if (config.mode !== "live") {
+        await stubWork("verifier", "verify_refactor", key, extra(attempt));
+        if (attempt <= (config.stubReject[key] ?? 0)) throw reject(key, attempt, "tests", "gate", `stub rejection ${attempt}`);
+        return { key, attempt, passed: true, runs: 3 };
+      }
+      effect("verifier", "verify_refactor", key, { phase: "start", attempt });
+      const entry = ctx.entry(key);
+      const dir = worktreeFor(config, key);
+      const guard = checkDiff({
+        allowed: [f.file],
+        changed: await changedFiles(dir, entry.pinsCommit),
+        diff: await diffText(dir, entry.pinsCommit),
+        maxSourceLines: config.maxSourceDiffLines
+      });
+      if (!guard.ok) {
+        effect("verifier", "verify_refactor", key, { phase: "end", attempt, passed: false, guard: guard.violations });
+        throw reject(key, attempt, "guard", "gate", guard.violations.join("; "), `The diff guard rejected the change (pins are read-only; only ${f.file} may change):\n- ${guard.violations.join("\n- ")}`);
+      }
+      const suite = await runSuiteThrice(dir, { coverageDir: coverageDir(key), baselineDir: await baseline(), pinFile: pinFileFor(key) });
+      const lint = suite.passed ? await staticChecks(dir, f.file) : { passed: false, results: [] };
+      const tests = { suite: suite.runs, pinCases: suite.pinCases, preExisting: suite.preExisting ?? [], static: lint.results.map(({ output, ...r }) => r) };
+      ctx.patch(key, { tests });
+      effect("verifier", "verify_refactor", key, { phase: "end", attempt, passed: suite.passed && lint.passed });
+      if (!suite.passed) throw reject(key, attempt, "tests", "gate", `test suite failed (${suite.newFailures?.length ?? "?"} new failure(s))`, `The test suite (pins included) did not pass three runs in a row. Behaviour changed somewhere:\n${suite.feedback}`);
+      if (!lint.passed) {
+        const failed = lint.results.filter((r) => !r.passed);
+        throw reject(key, attempt, "static", "gate", `${failed.map((r) => r.name).join(", ")} failed`, failed.map((r) => `${r.name}:\n${r.output}`).join("\n"));
+      }
+      return { key, attempt, passed: true, ...tests };
+    }
+  });
+
+  const sonarCheck = tool({
+    name: "sonar_check",
+    description: "Verifier: analyse the branch with SonarQube; the complexity finding must be gone, with no new issues and a green gate.",
+    annotations: { idempotent: true },
+    inputSchema: { key: "string", attempt: "string" },
+    execute: async ({ key, attempt: raw }) => {
+      const f = finding(key);
+      const attempt = attemptOf(raw);
+      if (config.mode !== "live") {
+        await stubWork("verifier", "sonar_check", key, extra(attempt));
+        return { key, attempt, findingGone: true, newIssues: [], gate: "OK", passed: true };
+      }
+      effect("verifier", "sonar_check", key, { phase: "start", attempt });
+      const dir = worktreeFor(config, key);
+      const lcov = join(coverageDir(key), "lcov.info");
+      // Coverage of the changed lines feeds the gate; rebuild it if a crash lost it.
+      if (!existsSync(lcov)) await runVitest(dir, null, { coverageDir: coverageDir(key) });
+      const verdict = await sonarVerdict(config, { key, dir, finding: f, lcov });
+      ctx.patch(key, { sonar: verdict });
+      effect("verifier", "sonar_check", key, { phase: "end", attempt, passed: verdict.passed, gate: verdict.gate, findingGone: verdict.findingGone, newIssues: verdict.newIssues.length });
+      if (!verdict.passed) {
+        const problems = [];
+        if (!verdict.findingGone) problems.push(`SonarQube still reports the target: "${f.message}" in ${f.file}`);
+        for (const issue of verdict.newIssues) problems.push(`new issue ${issue.rule} in ${issue.file} line(s) ${issue.lines.join(", ")}: ${issue.message}`);
+        if (verdict.gate !== "OK") problems.push(`quality gate ${verdict.gate}: ${verdict.failedConditions.map((c) => `${c.metric}=${c.actual} (threshold ${c.threshold})`).join(", ")}`);
+        throw reject(key, attempt, "sonar", "gate", problems.join("; "), `SonarQube rejected the refactor:\n- ${problems.join("\n- ")}`);
+      }
+      return { key, attempt, ...verdict };
     }
   });
 
   const openPr = tool({
     name: "open_pr",
-    description: "Verifier: open a draft pull request for the branch, reusing an existing one if it is already open.",
-    inputSchema: { key: "string" },
+    description: "Verifier: open a draft pull request for the branch, reusing an existing one if there is one.",
+    // Safe to repeat: the PR for branch nit/<key> is looked up first and reused, never duplicated.
     annotations: { idempotent: true },
     mutating: true,
-    execute: async ({ key }) => {
-      await stubWork("verifier", "open_pr", key, { idempotencyKey: `nit/${key}` });
-      return { key, url: `https://github.com/example/pull/stub-${key}`, draft: true };
+    inputSchema: { key: "string", attempt: "string" },
+    execute: async ({ key, attempt: raw }) => {
+      const f = finding(key);
+      const attempt = attemptOf(raw);
+      if (config.mode !== "live") {
+        await stubWork("verifier", "open_pr", key, { idempotencyKey: `nit/${key}`, ...extra(attempt) });
+        return { key, url: `https://github.com/example/pull/stub-${key}`, draft: true };
+      }
+      effect("verifier", "open_pr", key, { phase: "start", attempt, idempotencyKey: `nit/${key}` });
+      const dir = worktreeFor(config, key);
+      const base = await git(config.targetDir, "rev-parse", "--abbrev-ref", "HEAD");
+      const entry = ctx.entry(key);
+      const pr = await openDraftPr(config, {
+        dir,
+        branch: `nit/${key}`,
+        base,
+        title: `refactor: cut cognitive complexity in ${f.file}:${f.line} (${f.complexity ?? "?"} → ≤${f.allowed ?? 15}), behaviour pinned`,
+        body: prBody(config, f, entry, attempt, await diffStat(dir, base))
+      });
+      ctx.patch(key, { pr: { url: pr.url, number: pr.number, state: pr.state, reused: pr.reused } });
+      effect("verifier", "open_pr", key, { phase: "end", attempt, idempotencyKey: `nit/${key}`, url: pr.url, reused: pr.reused });
+      return { key, url: pr.url, number: pr.number, draft: true, reused: pr.reused };
     }
   });
 
-  return [pinBehaviour, checkPins, refactor, verifyRefactor, openPr];
+  return [pinBehaviour, checkPins, refactor, verifyRefactor, sonarCheck, openPr];
+}
+
+export function prBody(config, f, entry, attempt, stat) {
+  const sonar = entry.sonar ?? {};
+  const suite = entry.tests?.suite ?? [];
+  return `> Draft opened by **Nit**, an overnight crew of agents that refactors overly complex functions safely. Please review before merging.
+
+**Target:** \`${f.file}:${f.line}\` (SonarQube \`${f.rule}\`, issue \`${f.key}\`)
+> ${f.message}
+
+**What changed:** ${entry.summary ?? "see diff"}
+
+### How behaviour was protected
+1. **Pinned first.** Before touching the code, Nit wrote ${entry.pinCases ?? "?"} characterization tests in \`${pinFileFor(f.key)}\` that record today's exact output (separate commit). They passed 3/3 runs on the unchanged code.
+2. **Refactored with the pins read-only.** Only \`${f.file}\` changed; the diff guard rejects edits to the pins, suppressions, skipped tests and other files.
+3. **Verified.** Full suite incl. pins: ${suite.filter((r) => r.passed).length}/3 green runs (${suite[0]?.tests ?? "?"} tests). eslint, prettier and tsc: ${(entry.tests?.static ?? []).map((r) => `${r.name} ${r.passed ? "✓" : "✗"}`).join(", ") || "?"}.
+4. **SonarQube.** Complexity finding ${sonar.findingGone ? "gone" : "still present"}, ${sonar.newIssues?.length ?? "?"} new issue(s) (no new S3776 in any helper), quality gate **${sonar.gate ?? "?"}** ([analysis](${sonar.dashboard ?? config.sonar.url})).
+
+Attempts: ${attempt}${entry.rejections?.length ? ` (earlier rejections: ${entry.rejections.map((r) => `${r.stage}: ${r.reason}`).join("; ").slice(0, 600)})` : ""}.
+
+\`\`\`
+${stat}
+\`\`\`
+`;
 }

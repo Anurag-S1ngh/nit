@@ -18,6 +18,13 @@ function int(name, fallback) {
   return value;
 }
 
+function num(name, fallback) {
+  const raw = process.env[name];
+  const value = raw === undefined || raw === "" ? fallback : Number(raw);
+  if (!Number.isFinite(value) || value < 0) throw new Error(`${name} must be a non-negative number, got "${raw}"`);
+  return value;
+}
+
 /** Everything a shift needs, resolved once from the environment. */
 export function loadConfig(overrides = {}) {
   const stateDir = resolve(ROOT, process.env.NIT_STATE_DIR ?? ".state");
@@ -47,8 +54,42 @@ export function loadConfig(overrides = {}) {
     findingsFile: process.env.NIT_FINDINGS_FILE ? resolve(process.env.NIT_FINDINGS_FILE) : null,
     /** Cap on findings per shift; 0 means no cap. */
     maxFindings: int("NIT_MAX_FINDINGS", 0),
+    /** How a refactor is analysed: sources/tests as SonarQube sees them, and the branch name prefix. */
+    scan: Object.freeze({
+      sources: process.env.NIT_SCAN_SOURCES ?? "lib,plugins",
+      tests: process.env.NIT_SCAN_TESTS ?? "test",
+      branchPrefix: "nit"
+    }),
+    /** Where draft PRs go. Always the fork, never upstream. */
+    github: Object.freeze({
+      repo: process.env.NIT_GITHUB_REPO ?? "Anurag-S1ngh/svgo",
+      remote: process.env.NIT_GIT_REMOTE ?? "origin"
+    }),
+    /** Attempts per target (pinning and refactoring share them): the first try plus Verifier-driven retries. */
+    maxAttempts: int("NIT_MAX_ATTEMPTS", 3),
+    /** Budgets (estimated model spend in USD, wall time in hours). Hitting one stops new work. */
+    maxUsdPerFinding: num("NIT_MAX_USD_PER_TARGET", 3),
+    maxUsdPerShift: num("NIT_MAX_USD_PER_SHIFT", 60),
+    maxHours: num("NIT_MAX_HOURS", 10),
+    /** Stay on duty this long: after the queue is done, patrol SonarQube for new targets. */
+    dutyHours: num("NIT_DUTY_HOURS", 0),
+    patrolMinutes: num("NIT_PATROL_MINUTES", 30),
+    /** Diff guard: cap on changed source lines per refactor. */
+    maxSourceDiffLines: int("NIT_MAX_SOURCE_LINES", 500),
+    /** Optional Discord/Slack-compatible webhook for the morning report. */
+    webhookUrl: process.env.NIT_WEBHOOK_URL || null,
+    /** Stub mode only: "<key>:<n>,…" makes the Verifier reject the first n refactor attempts of a target. */
+    stubReject: Object.fromEntries(
+      (process.env.NIT_STUB_REJECT ?? "")
+        .split(",")
+        .filter(Boolean)
+        .map((pair) => {
+          const [key, n] = pair.split(":");
+          return [key, Number(n ?? 1)];
+        })
+    ),
     /** Wall-clock limit for one Tirion run (live mode). */
-    tirionTimeoutSeconds: int("NIT_TIRION_TIMEOUT_S", 900),
+    tirionTimeoutSeconds: int("NIT_TIRION_TIMEOUT_S", 1200),
     /** Simulated duration of each stubbed step, so a stub run can be killed mid-step. */
     stubStepMs: int("NIT_STUB_STEP_MS", 1500),
     ...overrides

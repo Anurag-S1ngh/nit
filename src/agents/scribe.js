@@ -1,0 +1,73 @@
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { buildReport } from "../report.js";
+import { parseResult, runTirion } from "../live/tirion.js";
+
+export const PROJECT = { name: "Nit", tagline: "Overnight agents that untangle complex code without changing what it does.", targetRepo: "Anurag-S1ngh/svgo", unit: "target" };
+
+export function readEvents(file) {
+  if (!existsSync(file)) return [];
+  return readFileSync(file, "utf8")
+    .split("\n")
+    .filter(Boolean)
+    .flatMap((line) => {
+      try {
+        return [JSON.parse(line)];
+      } catch {
+        return [];
+      }
+    });
+}
+
+/**
+ * Scribe: the morning report. Every number comes from the ledger and the run log; the model only
+ * writes a short summary and names the scariest function it untangled. Without a model (stub mode,
+ * or the model fails) the report still renders with a factual sentence instead.
+ */
+export async function writeMorningReport(config, ledger, runLogFile, { project = PROJECT } = {}) {
+  const events = readEvents(runLogFile);
+  const draft = buildReport({ project: { ...project, targetRepo: config.github?.repo ?? project.targetRepo }, ledger, events });
+  let prose = null;
+  if (config.mode === "live" && process.env.NIT_SCRIBE_PROSE !== "0") {
+    prose = await writeProse(config, draft.facts, ledger).catch(() => null);
+  }
+  const report = prose ? buildReport({ project, ledger, events, prose }) : draft;
+  mkdirSync(config.runsDir, { recursive: true });
+  const markdownFile = join(config.runsDir, `${ledger.shiftId}.report.md`);
+  const htmlFile = join(config.runsDir, `${ledger.shiftId}.report.html`);
+  writeFileSync(markdownFile, report.markdown);
+  writeFileSync(htmlFile, report.html);
+  const delivered = config.webhookUrl ? await deliver(config.webhookUrl, report.markdown).catch((error) => `failed: ${error.message}`) : "no webhook configured";
+  return { markdownFile, htmlFile, delivered, facts: report.facts };
+}
+
+async function writeProse(config, facts, ledger) {
+  const fixed = facts.prs.map((p) => {
+    const f = ledger.queue.find((q) => q.key === p.key);
+    return { key: p.key, file: p.file, line: p.line, complexityBefore: f?.complexity, message: f?.message, pinCases: ledger.findings[p.key]?.pinCases, summary: p.summary };
+  });
+  const prompt = `You are the Scribe on Nit, an overnight crew of agents that safely refactors overly complex functions.
+Write the human part of this morning's report. Use ONLY the facts below; do not invent numbers.
+
+Facts (JSON):
+${JSON.stringify({ ...facts, prs: fixed }, null, 1).slice(0, 12000)}
+
+1. "summary": 2-3 plain sentences for the engineer who reads this over coffee: what got refactored, what was rolled
+   back or needs them, anything odd.
+2. "scariest": from the refactored targets, pick the hairiest function that was untangled (highest complexity before) and
+   say in one or two sentences what made it risky and how the pins protected it. Name the file.
+Do not use tools. Reply with exactly one line:
+SCRIBE_RESULT: {"summary": "...", "scariest": "..."}`;
+  const dir = join(config.stateDir, "scribe");
+  mkdirSync(dir, { recursive: true });
+  const run = await runTirion({ cwd: dir, prompt, timeoutSeconds: 180, maxModelRequests: 3, access: "manual", extraArgs: ["--build-base-model", "claude-haiku-5-5"] });
+  const result = parseResult(run.text, "SCRIBE_RESULT:");
+  if (!result?.summary) return null;
+  return { text: String(result.summary), scariest: result.scariest ? String(result.scariest) : undefined };
+}
+
+async function deliver(url, markdown) {
+  const content = markdown.length > 1900 ? `${markdown.slice(0, 1880)}\n…(full report in runs/)` : markdown;
+  const response = await fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content, text: content }) });
+  return response.ok ? "delivered" : `failed: HTTP ${response.status}`;
+}

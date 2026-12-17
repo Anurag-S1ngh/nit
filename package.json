@@ -1,11 +1,13 @@
 {
   "name": "nit",
   "version": "1.0.0",
-  "description": "",
+  "description": "Overnight agents that safely refactor overly complex functions flagged by SonarQube: pin behaviour first, then refactor, with Tirion and Omega.",
   "scripts": {
     "test": "node --test test/",
     "start": "node src/shift.js",
-    "start:stub": "NIT_MODE=stub node src/shift.js"
+    "start:stub": "NIT_MODE=stub node src/shift.js",
+    "start:live": "NIT_MODE=live node src/shift.js",
+    "night-shift": "NIT_MODE=live scripts/night-shift.sh"
   },
   "keywords": [],
   "author": "",

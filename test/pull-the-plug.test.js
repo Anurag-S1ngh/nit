@@ -10,7 +10,7 @@ import { readJson, readJsonLines } from "../src/store.js";
 
 const PROJECT_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const FIXTURE = join(PROJECT_ROOT, "test/fixtures/findings.json");
-const TOOL_NAMES = ["pin_behaviour", "check_pins", "refactor", "verify_refactor", "open_pr"];
+const TOOL_NAMES = ["pin_behaviour", "check_pins", "refactor", "verify_refactor", "sonar_check", "open_pr"];
 
 function spawnShift(env) {
   const child = spawn(process.execPath, ["src/shift.js"], {
@@ -97,7 +97,7 @@ test(
     const firstExit = await first.done;
     assert.equal(firstExit.code, null, `killed shift should have no exit code:\n${firstExit.output}`);
     assert.equal(firstExit.signal, "SIGKILL");
-    assert.ok(endsBefore >= 8 && endsBefore < 30, `expected partial progress before the kill, saw ${endsBefore} ends`);
+    assert.ok(endsBefore >= 8 && endsBefore < 36, `expected partial progress before the kill, saw ${endsBefore} ends`);
     assert.equal(preKill.at(-1).phase, "start", "the killed step was in flight");
 
     // 2. Second shift: same state, resumes and finishes the whole shift.
@@ -133,8 +133,8 @@ test(
       if (!pairs.has(id)) pairs.set(id, { tool: effect.tool, key: effect.key, starts: [], ends: [] });
       pairs.get(id)[effect.phase === "start" ? "starts" : "ends"].push(index);
     });
-    assert.equal(effects.filter((effect) => effect.phase === "end").length, 30, "30 ends across 6 findings x 5 tools");
-    assert.equal(pairs.size, 30, "all 30 (tool, key) pairs were exercised");
+    assert.equal(effects.filter((effect) => effect.phase === "end").length, 36, "36 ends across 6 targets x 6 tools");
+    assert.equal(pairs.size, 36, "all 36 (tool, key) pairs were exercised");
     for (const finding of fixture) {
       for (const toolName of TOOL_NAMES) {
         const pair = pairs.get(`${toolName}\u0000${finding.key}`);
@@ -168,11 +168,12 @@ test(
     assert.equal(runLog[0].event, "shift.started");
     const resumed = runLog.filter((entry) => entry.event === "shift.resumed");
     assert.equal(resumed.length, 1, "exactly one shift.resumed event");
-    assert.match(resumed[0].message, /Resumed at finding \d+\/6/);
+    assert.match(resumed[0].message, /Resumed at target \d+\/6/);
     assert.equal(resumed[0].restarts, 1);
     assert.equal(resumed[0].total, fixture.length);
-    assert.equal(runLog.at(-1).event, "shift.finished");
-    assert.equal(runLog.at(-1).restarts, 1);
+    assert.equal(runLog.at(-2).event, "shift.finished");
+    assert.equal(runLog.at(-1).event, "report.written", "the Scribe writes the morning report last");
+    assert.equal(runLog.at(-2).restarts, 1);
 
     // 3. Third shift after a finished shift starts a brand new shift (new shiftId, no restart).
     const previousShiftId = ledger.shiftId;
@@ -196,9 +197,9 @@ test(
     const freshLog = readJsonLines(join(runsDir, `${freshLedger.shiftId}.jsonl`));
     assert.equal(freshLog[0].event, "shift.started");
     assert.equal(freshLog.some((entry) => entry.event === "shift.resumed"), false);
-    assert.equal(freshLog.at(-1).event, "shift.finished");
+    assert.equal(freshLog.at(-2).event, "shift.finished");
     // The new shift must really do the work: its checkpoints and journal are its own, not the old shift's.
     const freshEnds = readJsonLines(effectsFile).filter((e) => e.phase === "end" && e.ts >= freshLedger.startedAt);
-    assert.equal(freshEnds.length, fixture.length * 5, "every target's 5 steps must run again in the new shift");
+    assert.equal(freshEnds.length, fixture.length * TOOL_NAMES.length, "every target's steps must run again in the new shift");
   }
 );
