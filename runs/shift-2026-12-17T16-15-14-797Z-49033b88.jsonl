@@ -261,3 +261,4 @@
 {"ts":"2026-12-17T18:32:41.064Z","pid":70219,"event":"step.done","agent":"pinner","position":"30/40","key":"AaKEUW_Sm63tdnHQRI5g","attempt":1,"step":"pin","superstep":1}
 {"ts":"2026-12-17T18:32:45.223Z","pid":70219,"event":"step.done","agent":"verifier","position":"30/40","key":"AaKEUW_Sm63tdnHQRI5g","attempt":1,"step":"check_pins","superstep":2}
 {"ts":"2026-12-17T18:33:23.100Z","pid":70219,"event":"step.done","agent":"surgeon","position":"30/40","key":"AaKEUW_Sm63tdnHQRI5g","attempt":1,"step":"refactor","superstep":3}
+{"ts":"2026-12-17T18:38:34.489Z","pid":27398,"event":"shift.stopped","agent":"operator","message":"Stopped early by the operator after ~2.5h (test run); unfinished work goes to the next shift"}
