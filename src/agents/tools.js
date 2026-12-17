@@ -1,6 +1,9 @@
 import { setTimeout as sleep } from "node:timers/promises";
 import { tool } from "@future-agi/omega-core";
 import { appendJsonLine } from "../store.js";
+import { changedFiles, commitAll, diffStat, freshWorktree, worktreeFor } from "../live/git.js";
+import { pinFileFor, pinWithTirion } from "../live/pinner.js";
+import { runThrice } from "../live/verifier.js";
 
 /**
  * The crew's hands, as Omega tools. Each tool belongs to one agent:
@@ -10,8 +13,9 @@ import { appendJsonLine } from "../store.js";
  *   Verifier → verify_refactor  (pins + full suite 3×, SonarQube: complexity down, no new issues, gate green)
  *   Verifier → open_pr          (draft PR, reused if one is already open for the branch)
  *
- * Phase 1: every tool is a stub that records the start and end of its effect and waits a moment,
- * so the pipeline, checkpointing and kill/restart can be proven before any real side effect exists.
+ * NIT_MODE=stub: every tool records the start and end of its effect and waits a moment (pipeline
+ * and kill/restart proofs). NIT_MODE=live: pin_behaviour and check_pins are real (Tirion in a git
+ * worktree, vitest three times); refactor, verify_refactor and open_pr are still stubs (Phase 3).
  * Every tool is idempotent (work happens on branch nit/<key>, reset before each attempt), so Omega's
  * durable journal may safely re-run a step that was in flight when the process died.
  */
@@ -39,8 +43,35 @@ export function createTools(config, findingsByKey) {
     mutating: true,
     execute: async ({ key }) => {
       const f = finding(key);
-      await stubWork("pinner", "pin_behaviour", key);
-      return { key, branch: `nit/${key}`, pinFile: `test/nit/${key}.pin.test.js`, cases: 12, target: `${f.file}:${f.line}` };
+      if (config.mode !== "live") {
+        await stubWork("pinner", "pin_behaviour", key);
+        return { key, branch: `nit/${key}`, pinFile: pinFileFor(key), cases: 12, target: `${f.file}:${f.line}` };
+      }
+      effect("pinner", "pin_behaviour", key, { phase: "start" });
+      const wt = await freshWorktree(config, key);
+      const run = await pinWithTirion(f, { cwd: wt.dir, timeoutSeconds: config.tirionTimeoutSeconds });
+      const files = await changedFiles(wt.dir, wt.base);
+      // Pinning must not touch source: anything other than the pin file is a contract breach.
+      const offContract = files.filter((file) => file !== pinFileFor(key));
+      const commit = files.includes(pinFileFor(key)) && offContract.length === 0
+        ? await commitAll(wt.dir, `nit: pin current behaviour of ${f.file}:${f.line}`)
+        : null;
+      const out = {
+        key,
+        branch: wt.branch,
+        base: wt.base,
+        pinFile: pinFileFor(key),
+        target: `${f.file}:${f.line}`,
+        cases: run.result?.cases ?? null,
+        branchesCovered: run.result?.branchesCovered ?? null,
+        filesChanged: files,
+        offContract,
+        diffStat: commit ? await diffStat(wt.dir, wt.base) : "",
+        commit,
+        tirion: { sessionId: run.sessionId, outcome: run.outcome, exitCode: run.exitCode, costUsd: run.costUsd }
+      };
+      effect("pinner", "pin_behaviour", key, { phase: "end", commit, cases: out.cases, offContract, costUsd: run.costUsd });
+      return out;
     }
   });
 
@@ -50,8 +81,14 @@ export function createTools(config, findingsByKey) {
     inputSchema: { key: "string" },
     annotations: { idempotent: true },
     execute: async ({ key }) => {
-      await stubWork("verifier", "check_pins", key);
-      return { key, stable: true, runs: 3 };
+      if (config.mode !== "live") {
+        await stubWork("verifier", "check_pins", key);
+        return { key, stable: true, runs: 3 };
+      }
+      effect("verifier", "check_pins", key, { phase: "start" });
+      const result = await runThrice(worktreeFor(config, key), pinFileFor(key));
+      effect("verifier", "check_pins", key, { phase: "end", passed: result.passed });
+      return { key, stable: result.passed, ...result };
     }
   });
 

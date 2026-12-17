@@ -47,6 +47,8 @@ export function loadConfig(overrides = {}) {
     findingsFile: process.env.NIT_FINDINGS_FILE ? resolve(process.env.NIT_FINDINGS_FILE) : null,
     /** Cap on findings per shift; 0 means no cap. */
     maxFindings: int("NIT_MAX_FINDINGS", 0),
+    /** Wall-clock limit for one Tirion run (live mode). */
+    tirionTimeoutSeconds: int("NIT_TIRION_TIMEOUT_S", 900),
     /** Simulated duration of each stubbed step, so a stub run can be killed mid-step. */
     stubStepMs: int("NIT_STUB_STEP_MS", 1500),
     ...overrides
