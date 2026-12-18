@@ -10,6 +10,8 @@ Target in this repo: a fork of [svgo](https://github.com/svg/svgo) — [`Anurag-
 
 ## Results
 
+![Nit night shift](runs/badge.svg)
+
 One unattended **6h 30m** shift (17 Dec 18:38 → 18 Dec 01:08 UTC), started and left alone — no restarts needed:
 
 | | |
