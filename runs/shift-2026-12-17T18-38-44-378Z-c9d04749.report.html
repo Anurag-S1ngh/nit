@@ -23,6 +23,7 @@
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 * { box-sizing: border-box; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: radial-gradient(900px 420px at 100% -8%, #e9f1ff 0%, rgba(233, 241, 255, 0) 62%), radial-gradient(700px 380px at -8% 18%, #fff3d6 0%, rgba(255, 243, 214, 0) 60%), var(--paper); color: var(--ink); font: 15px/1.55 var(--font-body); -webkit-font-smoothing: antialiased; }
 main { max-width: 860px; margin: 0 auto; padding: 30px 24px 60px; }
 a { color: #1d4ed8; text-decoration-thickness: 1px; text-underline-offset: 2px; word-break: break-word; }
@@ -36,6 +37,8 @@ h1 { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: c
 h1 .accent { color: var(--coral); }
 .sub { margin: 16px 0 0; max-width: 56ch; color: var(--muted); font-size: 15px; line-height: 1.6; }
 .sub code { display: inline-block; background: #fff; border: 1px solid var(--line); border-radius: 9px; padding: 2px 8px; font-size: 12.5px; color: var(--ink); margin-right: 2px; }
+.window { display: inline-flex; align-items: center; gap: 8px; margin: 12px 0 0; padding: 5px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: #555149; font-size: 12.5px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.window::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--yellow); box-shadow: 0 0 0 3px #fff3d1; }
 .hero-art { justify-self: end; width: 100%; max-width: 268px; }
 .hero-art svg { display: block; width: 100%; height: auto; }
 
@@ -53,10 +56,15 @@ h1 .accent { color: var(--coral); }
 .stat.tone-stone { --tile: #efede7; --accent: #b9b2a4; }
 .stat.tone-mint { --tile: #e2f6ec; --accent: #16a866; }
 
-.meta { margin: 4px 0 24px; display: flex; flex-wrap: wrap; gap: 8px; font-size: 12.5px; }
+.meta { margin: 4px 0 16px; display: flex; flex-wrap: wrap; gap: 8px; font-size: 12.5px; }
 .meta span { display: inline-flex; align-items: center; padding: 5px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: #555149; font-weight: 600; }
 
-section { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 24px 26px 26px; margin: 0 0 16px; box-shadow: 0 1px 0 rgba(31, 29, 26, .02), 0 24px 48px -38px rgba(31, 29, 26, .25); }
+.toc { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 18px; }
+.toc a { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; background: #fff; border: 1px solid var(--line); color: #3f3b34; text-decoration: none; font-size: 12.5px; font-weight: 600; transition: border-color .15s ease; }
+.toc a:hover { border-color: var(--ink); }
+.toc .count { background: var(--soft); border-radius: 999px; padding: 0 7px; font-size: 11px; color: #555149; font-variant-numeric: tabular-nums; }
+
+section { background: var(--card); border: 1px solid var(--line); border-radius: 26px; padding: 24px 26px 26px; margin: 0 0 16px; scroll-margin-top: 16px; box-shadow: 0 1px 0 rgba(31, 29, 26, .02), 0 24px 48px -38px rgba(31, 29, 26, .25); }
 h2 { display: flex; align-items: center; gap: 9px; margin: 0 0 16px; font-family: var(--font-display); font-size: 12.5px; font-weight: 800; letter-spacing: .09em; text-transform: uppercase; color: #6b665d; }
 h2::before { content: ""; width: 9px; height: 9px; border-radius: 3px; background: #cfc9bc; flex: none; }
 .sec-summary h2::before { background: var(--yellow); }
@@ -72,25 +80,55 @@ p { margin: 0; }
 
 .sec-prs { background: transparent; border: 0; box-shadow: none; padding: 0; }
 .sec-prs h2 { margin: 0 0 14px 6px; }
+.pr-passed { display: flex; align-items: flex-start; gap: 9px; margin: 0 0 14px; color: #3f3b34; font-size: 13px; font-weight: 600; line-height: 1.5; }
+.ok-dot { flex: none; width: 9px; height: 9px; margin-top: 5px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 3px #d9f3e5; }
+.pr-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin: 0 0 12px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { appearance: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: #3f3b34; font: inherit; font-size: 12px; font-weight: 600; line-height: 1.4; cursor: pointer; transition: background-color .15s ease, border-color .15s ease, color .15s ease; }
+.chip:hover { border-color: #b9b2a4; }
+.chip[aria-pressed="true"] { background: var(--ink); border-color: var(--ink); color: #fff; }
+.chip > span:last-child { opacity: .65; font-variant-numeric: tabular-nums; }
+.chip-dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+.chip-dot.pill-green { background: #16a866; }
+.chip-dot.pill-blue { background: #3f7cff; }
+.chip-dot.pill-coral { background: #f0552d; }
+.chip-dot.pill-yellow { background: #f5b301; }
+.chip-dot.pill-stone { background: #b9b2a4; }
+.sort { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: #555149; }
+.sort select { font: inherit; color: #3f3b34; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 4px 9px; cursor: pointer; }
+.sort select:focus-visible, .chip:focus-visible, .legend summary:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
+.shown { font-size: 12px; color: #777164; font-variant-numeric: tabular-nums; }
+.legend { margin: 0 0 14px; }
+.legend summary { display: inline-flex; align-items: center; gap: 7px; padding: 4px 11px; border-radius: 999px; border: 1px dashed #cfc9bc; background: #fff; color: #555149; font-size: 12px; font-weight: 600; cursor: pointer; list-style: none; }
+.legend summary::-webkit-details-marker { display: none; }
+.legend summary::before { content: "+"; font-weight: 700; line-height: 1; }
+.legend[open] summary::before { content: "–"; }
+.legend dl { display: grid; gap: 8px; margin: 11px 0 0; }
+.legend dl div { display: grid; grid-template-columns: minmax(150px, max-content) minmax(0, 1fr); gap: 10px; align-items: baseline; }
+.legend dt { margin: 0; }
+.legend dd { margin: 0; color: #4a463e; font-size: 13px; line-height: 1.5; }
+
 .pr-list { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; padding: 0; list-style: none; }
 .pr { display: flex; flex-direction: column; gap: 8px; min-width: 0; padding: 17px 18px 16px; border-radius: 22px; background: #fff; border: 1px solid var(--line); }
+.pr[hidden] { display: none; }
 .pr-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 2px; }
 .pr-num a { display: inline-flex; align-items: center; justify-content: center; min-width: 48px; padding: 5px 10px; border-radius: 999px; border: 1.5px solid var(--ink); color: var(--ink); font-weight: 700; font-size: 12.5px; text-decoration: none; line-height: 1.2; white-space: nowrap; transition: background-color .18s ease, color .18s ease; }
 .pr-num a:hover { background: var(--ink); color: #fff; }
 .pr-num .url { display: inline-block; max-width: 120px; }
 .pr-tags { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
-.pr-rule { display: inline-block; font-size: 11px; line-height: 1.5; background: var(--soft); border-radius: 7px; padding: 2px 6px; color: #3f3b34; }
-.pr-file { font-weight: 700; font-size: 15px; line-height: 1.35; letter-spacing: -.01em; color: var(--ink); overflow-wrap: anywhere; }
-.pr-summary { color: #4a463e; font-size: 13.5px; line-height: 1.55; overflow-wrap: anywhere; }
+.pr-rule { display: inline-block; font-size: 11.5px; line-height: 1.5; background: var(--soft); border-radius: 7px; padding: 2px 6px; color: #3f3b34; }
+.pr-file { font-weight: 700; font-size: 15.5px; line-height: 1.35; letter-spacing: -.01em; color: var(--ink); overflow-wrap: anywhere; }
+.pr-summary { color: #4a463e; font-size: 15px; line-height: 1.6; overflow-wrap: anywhere; }
 .pr-key { display: inline-block; font-size: 10.5px; line-height: 1.5; color: #8a8579; background: #faf8f3; border: 1px solid #f0ece3; border-radius: 7px; padding: 1px 6px; }
 .loc { color: var(--muted); font-size: 13px; word-break: break-word; }
 .muted { color: #8a8579; }
-.pill { display: inline-block; padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700; line-height: 1.4; background: var(--soft); color: #3f3b34; white-space: nowrap; }
+.pill { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; line-height: 1.4; background: var(--soft); color: #3f3b34; white-space: nowrap; }
 .pill-green { background: #e2f6ec; color: #0b5e3a; }
 .pill-blue { background: #e9f1ff; color: #17408f; }
 .pill-coral { background: #ffe9e1; color: #8a2a10; }
 .pill-yellow { background: #fff3d1; color: #6b4a00; }
 .pill-stone { background: var(--soft); color: #4a463e; }
+
 .items, .log { margin: 0; padding: 0; list-style: none; display: grid; gap: 10px; }
 .items li { display: grid; gap: 4px; padding: 13px 15px; border-radius: 16px; background: #faf8f3; border: 1px solid #f0ece3; }
 .items li code { background: #fff; border: 1px solid var(--line); border-radius: 7px; padding: 1px 6px; font-size: 11px; }
@@ -100,6 +138,10 @@ p { margin: 0; }
 .log time { font-family: var(--font-mono); font-size: 11px; color: #fff; background: var(--ink); padding: 3px 9px; border-radius: 999px; white-space: nowrap; }
 .url { word-break: break-all; color: var(--muted); font-size: 12px; }
 footer { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; display: grid; gap: 4px; }
+.footer-links { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0 0 6px; font-size: 12.5px; }
+.to-top { position: fixed; right: 18px; bottom: 18px; z-index: 20; display: inline-flex; align-items: center; justify-content: center; width: 42px; height: 42px; border-radius: 50%; background: var(--ink); color: #fff; text-decoration: none; font-size: 18px; line-height: 1; }
+.to-top:hover { background: #fff; color: var(--ink); border: 1px solid var(--ink); }
+.to-top:focus-visible { outline: 3px solid #1d4ed8; outline-offset: 2px; }
 
 @media (max-width: 760px) {
   main { padding: 20px 16px 44px; }
@@ -112,7 +154,8 @@ footer { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line);
   section { padding: 18px 16px 20px; border-radius: 22px; }
   .pr-list { gap: 12px; }
   .pr { padding: 16px 16px 15px; border-radius: 20px; }
-  .pr-num a { padding: 6px 11px; }
+  .pr-num a { padding: 9px 14px; min-width: 56px; font-size: 13px; }
+  .legend dl div { grid-template-columns: 1fr; gap: 4px; }
   .log li { grid-template-columns: 1fr; gap: 6px; }
   .log time { justify-self: start; }
 }
@@ -121,23 +164,29 @@ footer { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line);
   .stat-label { font-size: 10px; }
 }
 @media print {
+  html { scroll-behavior: auto; }
   body { background: #fff; }
   main { max-width: none; padding: 0; }
-  .hero-art { display: none; }
-  section, .stat, .items li, .log li { break-inside: avoid; box-shadow: none; }
+  .hero-art, .toc, .pr-tools, .legend summary, .to-top { display: none; }
+  section, .stat, .pr, .items li, .log li { break-inside: avoid; box-shadow: none; }
+  .pr[hidden] { display: flex !important; }
+  .pr-num a { white-space: normal; word-break: break-all; }
+  .pr-num a::after { content: " " attr(href); font-weight: 500; }
 }
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
 </style>
 </head>
 <body>
-<main>
+<main id="top">
 <header class="hero">
 <div class="hero-copy">
 <p class="eyebrow">Nit · morning report</p>
 <h1>Nit morning report<span class="accent" aria-hidden="true">.</span></h1>
 <p class="sub"><code>shift-2026-12-17T18-38-44-378Z-c9d04749</code> · Overnight agents that untangle complex code without changing what it does.</p>
+<p class="window">17 Dec, 18:38 → 18 Dec, 01:08 UTC</p>
 </div>
 <div class="hero-art" aria-hidden="true"><svg viewBox="0 0 340 236" aria-hidden="true" focusable="false">
 <ellipse cx="174" cy="124" rx="152" ry="98" fill="#f1ede3"/>
@@ -178,259 +227,314 @@ footer { margin-top: 26px; padding-top: 18px; border-top: 1px solid var(--line);
 <div class="stat"><span class="stat-label">Restarts</span><strong class="stat-value">0</strong></div>
 </div>
 <p class="meta"><span>Gate rejections: 16</span></p>
-<section class="sec-summary">
-<h2>Summary</h2>
+<nav class="toc" aria-label="Report sections">
+<a href="#summary">Summary</a>
+<a href="#pull-requests">Pull requests <span class="count">39</span></a>
+<a href="#sec-reverted">Reverted <span class="count">1</span></a>
+</nav>
+<section id="summary" class="sec-summary" aria-labelledby="summary-title">
+<h2 id="summary-title">Summary</h2>
 <p class="prose">39 of 40 targets fixed; 1 reverted.</p>
 </section>
-<section class="sec-prs">
-<h2>Pull requests</h2>
-<ol class="pr-list">
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/29" rel="noopener noreferrer">#29</a></span><code class="pr-key">AaKEUW-ym63tdnHQRI5S</code></div>
+<section id="pull-requests" class="sec-prs" aria-labelledby="pull-requests-title">
+<h2 id="pull-requests-title">Pull requests</h2>
+<p class="pr-passed"><span class="ok-dot" aria-hidden="true"></span>All 39 PRs passed the Gatekeeper: finding gone · 0 new issues · SonarQube gate OK.</p>
+<div class="pr-tools">
+<div class="chips" role="group" aria-label="Filter pull requests"><button type="button" class="chip" data-filter-strategy="all" aria-pressed="true">All <span>39</span></button><button type="button" class="chip" data-filter-strategy="refactored" aria-pressed="false"><span class="chip-dot pill-green" aria-hidden="true"></span>refactored <span>39</span></button><button type="button" class="chip" id="pr-retry" aria-pressed="false">Retried only <span>10</span></button></div>
+<label class="sort">Sort <select id="pr-sort"><option value="order">Priority</option><option value="pr">PR number</option><option value="file">File A–Z</option></select></label>
+<span class="shown" id="pr-shown" aria-live="polite">Showing 39 of 39</span>
+</div>
+<details class="legend"><summary>What do the pills mean?</summary><dl><div><dt><span class="pill pill-green">refactored</span></dt><dd>Behaviour pinned by tests; complexity reduced.</dd></div><div><dt><span class="pill pill-yellow">2 attempts</span></dt><dd>The gatekeeper rejected an earlier try and sent its feedback back to the agent.</dd></div></dl></details>
+<ol class="pr-list" id="pr-list">
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/removeUnknownsAndDefaults.js:126" data-pr="29" data-order="0">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/29" target="_blank" rel="noopener noreferrer">#29</a></span><code class="pr-key">AaKEUW-ym63tdnHQRI5S</code></div>
 <span class="pr-file">plugins/removeUnknownsAndDefaults.js:126</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Split the element enter handler into helpers for child removal (isUnknownOrDisallowedChild), always-kept attrs (isAlwaysKeptAttr, isForeignNamespacedAttr) and the three attribute-removal phases (removeUnknownAttr, removeDefaultAttr, removeUselessOverride), using early returns and a shared AttrContext.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/30" rel="noopener noreferrer">#30</a></span><code class="pr-key">AaKEUW_Sm63tdnHQRI5g</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/convertTransform.js:204" data-pr="30" data-order="1">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/30" target="_blank" rel="noopener noreferrer">#30</a></span><code class="pr-key">AaKEUW_Sm63tdnHQRI5g</code></div>
 <span class="pr-file">plugins/convertTransform.js:204</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted matrix conversion, translate/scale shortening and the rotate-collapse condition from convertToShorts into small non-exported helpers, leaving a flat loop.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/31" rel="noopener noreferrer">#31</a></span><code class="pr-key">AaKEUXBOm63tdnHQRI62</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/removeEditorsNSData.js:35" data-pr="31" data-order="2">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/31" target="_blank" rel="noopener noreferrer">#31</a></span><code class="pr-key">AaKEUXBOm63tdnHQRI62</code></div>
 <span class="pr-file">plugins/removeEditorsNSData.js:35</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted hasEditorPrefix, collectPrefixes and removeEditorAttributes helpers from the element enter visitor, flattening the nested loops and conditionals.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/32" rel="noopener noreferrer">#32</a></span><code class="pr-key">AaKEUXAdm63tdnHQRI6R</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/applyTransforms.js:178" data-pr="32" data-order="3">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/32" target="_blank" rel="noopener noreferrer">#32</a></span><code class="pr-key">AaKEUXAdm63tdnHQRI6R</code></div>
 <span class="pr-file">plugins/applyTransforms.js:178</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Replaced the long if-chain in applyMatrixToPathData with a command-handler Map, an H/h/V/v-to-L/l normalizer Map, and small shared helpers for pair transforms, cursor updates and arc rotation reduction.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/33" rel="noopener noreferrer">#33</a></span><code class="pr-key">AaKEUXBDm63tdnHQRI6m</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="3" data-file="plugins/_path.js:429" data-pr="33" data-order="4">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/33" target="_blank" rel="noopener noreferrer">#33</a></span><code class="pr-key">AaKEUXBDm63tdnHQRI6m</code></div>
 <span class="pr-file">plugins/_path.js:429</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-yellow">3 attempts</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Removed the closure capturing a reassigned variable and the assignment-in-condition in the arc loop (new toAbsoluteCoords helper) and initialised prevCtrlPoint to [0, 0] to avoid possible reliability flags, keeping gatherPoints split into small helpers.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/34" rel="noopener noreferrer">#34</a></span><code class="pr-key">AaKEUXBDm63tdnHQRI6h</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/_path.js:59" data-pr="34" data-order="5">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/34" target="_blank" rel="noopener noreferrer">#34</a></span><code class="pr-key">AaKEUXBDm63tdnHQRI6h</code></div>
 <span class="pr-file">plugins/_path.js:59</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Replaced the nine repeated if-blocks in convertRelativeToAbsolute with Map lookups (relativeRules, endPointIndexes) and two small helpers, applyCursorOffset and updateCursor, keeping the closepath handling inline.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/35" rel="noopener noreferrer">#35</a></span><code class="pr-key">AaKEUXBDm63tdnHQRI6s</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="2" data-file="plugins/_path.js:716" data-pr="35" data-order="6">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/35" target="_blank" rel="noopener noreferrer">#35</a></span><code class="pr-key">AaKEUXBDm63tdnHQRI6s</code></div>
 <span class="pr-file">plugins/_path.js:716</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-yellow">2 attempts</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted computeArcCenter (now taking a single options object to satisfy S107), rotateCurves, and hoisted rotateX/rotateY from a2c, bringing a2c and all helpers under complexity 15.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/36" rel="noopener noreferrer">#36</a></span><code class="pr-key">AaKEUXAdm63tdnHQRI6Q</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/applyTransforms.js:26" data-pr="36" data-order="7">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/36" target="_blank" rel="noopener noreferrer">#36</a></span><code class="pr-key">AaKEUXAdm63tdnHQRI6Q</code></div>
 <span class="pr-file">plugins/applyTransforms.js:26</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted the enter handler&#39;s guard checks (candidate attributes, transform override, dynamic stroke) and the stroke-width/dashoffset/dasharray scaling into small named helpers, flattening the nesting while keeping the early-return and mutation order unchanged.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/37" rel="noopener noreferrer">#37</a></span><code class="pr-key">AaKEUXAVm63tdnHQRI5-</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="3" data-file="plugins/convertPathData.js:135" data-pr="37" data-order="8">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/37" target="_blank" rel="noopener noreferrer">#37</a></span><code class="pr-key">AaKEUXAVm63tdnHQRI5-</code></div>
 <span class="pr-file">plugins/convertPathData.js:135</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-yellow">3 attempts</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted precision-state init, stroke/linecap predicates and safety-check creation out of the enter visitor, with an early structure unchanged elsewhere; helpers sit so that all other functions keep their original line numbers and complexity (no baseline findings altered).</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/38" rel="noopener noreferrer">#38</a></span><code class="pr-key">AaKEUXBDm63tdnHQRI6l</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/_path.js:333" data-pr="38" data-order="9">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/38" target="_blank" rel="noopener noreferrer">#38</a></span><code class="pr-key">AaKEUXBDm63tdnHQRI6l</code></div>
 <span class="pr-file">plugins/_path.js:333</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Split processSimplex into processLineSimplex (1-simplex) and processTriangleSimplex (2-simplex) helpers, leaving a thin dispatcher; behaviour unchanged.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/39" rel="noopener noreferrer">#39</a></span><code class="pr-key">AaKEUXAVm63tdnHQRI6D</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="3" data-file="plugins/convertPathData.js:406" data-pr="39" data-order="10">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/39" target="_blank" rel="noopener noreferrer">#39</a></span><code class="pr-key">AaKEUXAVm63tdnHQRI6D</code></div>
 <span class="pr-file">plugins/convertPathData.js:406</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-yellow">3 attempts</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Fixed the four Sonar findings in place: moved the previous-curve angle step into addPrevAngle, merged the final arc-apply condition, merged the identical smooth-cubic branches into one condition, and returned the close-phase test directly, keeping the diff at 499 lines.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/2" rel="noopener noreferrer">#2</a></span><code class="pr-key">AaKEUXAJm63tdnHQRI57</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/reusePaths.js:77" data-pr="2" data-order="11">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/2" target="_blank" rel="noopener noreferrer">#2</a></span><code class="pr-key">AaKEUXAJm63tdnHQRI57</code></div>
 <span class="pr-file">plugins/reusePaths.js:77</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Split the reusePaths exit logic and enter logic into small helpers (path registration, reusable path creation, id assignment, href redirection, redundant defs path removal, path-to-use conversion) with early returns, flattening the nesting.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/3" rel="noopener noreferrer">#3</a></span><code class="pr-key">AaKEUW_-m63tdnHQRI53</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="2" data-file="plugins/inlineStyles.js:182" data-pr="3" data-order="12">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/3" target="_blank" rel="noopener noreferrer">#3</a></span><code class="pr-key">AaKEUW_-m63tdnHQRI53</code></div>
 <span class="pr-file">plugins/inlineStyles.js:182</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-yellow">2 attempts</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Split root.exit into eight small non-exported helpers (selector matching, per-element style application, declaration merge, class/id cleanup, style element cleanup). The diff is now 482 lines, under the 500 cap.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/4" rel="noopener noreferrer">#4</a></span><code class="pr-key">AaKEUXCcm63tdnHQRI7g</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="lib/svgo/coa.js:93" data-pr="4" data-order="13">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/4" target="_blank" rel="noopener noreferrer">#4</a></span><code class="pr-key">AaKEUXCcm63tdnHQRI7g</code></div>
 <span class="pr-file">lib/svgo/coa.js:93</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Split coa.js action() into 13 small unexported helpers: option validation, node version check, config option application, output resolution and input processing. Side-effect order is unchanged.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/5" rel="noopener noreferrer">#5</a></span><code class="pr-key">AaKEUXCxm63tdnHQRI7y</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="lib/path.js:141" data-pr="5" data-order="14">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/5" target="_blank" rel="noopener noreferrer">#5</a></span><code class="pr-key">AaKEUXCxm63tdnHQRI7y</code></div>
 <span class="pr-file">lib/path.js:141</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Split parsePathData into a state object plus small helpers (parseStep, consumeArgument, canStartCommand, startCommand, readArcArgument, flushArguments, isArcState), flattening the nested loop body into early returns.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/1" rel="noopener noreferrer">#1</a></span><code class="pr-key">AaKEUW-im63tdnHQRI5K</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="2" data-file="plugins/convertColors.js:95" data-pr="1" data-order="15">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/1" target="_blank" rel="noopener noreferrer">#1</a></span><code class="pr-key">AaKEUW-im63tdnHQRI5K</code></div>
 <span class="pr-file">plugins/convertColors.js:95</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-yellow">2 attempts</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Moved the option-gated steps out of the enter handler into two flat helpers, convertToHex (name and rgb to hex) and convertFormat (case, short hex, short name), keeping the same order. The handler no longer nests those branches.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/6" rel="noopener noreferrer">#6</a></span><code class="pr-key">AaKEUXB9m63tdnHQRI7X</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="2" data-file="plugins/removeHiddenElems.js:164" data-pr="6" data-order="16">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/6" target="_blank" rel="noopener noreferrer">#6</a></span><code class="pr-key">AaKEUXB9m63tdnHQRI7X</code></div>
 <span class="pr-file">plugins/removeHiddenElems.js:164</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-yellow">2 attempts</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Reduced the diff to 394 lines by extracting the enter handler&#39;s logic into closures inside fn: a zero-size attribute rule table, visibility/display/empty-path predicates, and use/attribute reference collectors.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/7" rel="noopener noreferrer">#7</a></span><code class="pr-key">AaKEUXAim63tdnHQRI6S</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/removeUselessStrokeAndFill.js:51" data-pr="7" data-order="17">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/7" target="_blank" rel="noopener noreferrer">#7</a></span><code class="pr-key">AaKEUXAim63tdnHQRI6S</code></div>
 <span class="pr-file">plugins/removeUselessStrokeAndFill.js:51</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted predicates and attribute-removal helpers (isStaticValue, isStrokeUseless, removeStrokeAttributes, isFillUseless, removeFillAttributes, isNoneStrokeAndFill) so the enter callback is flat and each function is well under 15 complexity.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/8" rel="noopener noreferrer">#8</a></span><code class="pr-key">AaKEUXAum63tdnHQRI6d</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/moveElemsAttrsToGroup.js:46" data-pr="8" data-order="18">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/8" target="_blank" rel="noopener noreferrer">#8</a></span><code class="pr-key">AaKEUXAum63tdnHQRI6d</code></div>
 <span class="pr-file">plugins/moveElemsAttrsToGroup.js:46</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted the attribute collection, uncommon-attribute exclusion, group attribute application, child attribute deletion and a masking-attribute predicate into small helpers, with a processGroup orchestrator. Nesting is flattened with continue and early returns.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/9" rel="noopener noreferrer">#9</a></span><code class="pr-key">AaKEUW_vm63tdnHQRI5s</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/mergePaths.js:48" data-pr="9" data-order="19">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/9" target="_blank" rel="noopener noreferrer">#9</a></span><code class="pr-key">AaKEUW_vm63tdnHQRI5s</code></div>
 <span class="pr-file">plugins/mergePaths.js:48</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Split the mergePaths enter handler into helpers (isPlainPath, hasBlockingStyle, haveSameAttributes, canMergePair, flushPreviousPath, appendPathData, mergeWithPrevious), replacing the repeated flush-and-continue branches with a single early-return step.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/10" rel="noopener noreferrer">#10</a></span><code class="pr-key">AaKEUXAom63tdnHQRI6b</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/cleanupEnableBackground.js:39" data-pr="10" data-order="20">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/10" target="_blank" rel="noopener noreferrer">#10</a></span><code class="pr-key">AaKEUXAom63tdnHQRI6b</code></div>
 <span class="pr-file">plugins/cleanupEnableBackground.js:39</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Split the enter handler into helpers for parsing the style attribute, writing it back, checking for a cleanable box element, and cleaning the attribute and the style declaration, with an early return for the no-filter case.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/11" rel="noopener noreferrer">#11</a></span><code class="pr-key">AaKEUXCxm63tdnHQRI7x</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="lib/path.js:72" data-pr="11" data-order="21">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/11" target="_blank" rel="noopener noreferrer">#11</a></span><code class="pr-key">AaKEUXCxm63tdnHQRI7x</code></div>
 <span class="pr-file">lib/path.js:72</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Replaced the nested if-chains in readNumber with state-transition lookup tables and a small nextReadNumberState helper, leaving a flat loop.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/12" rel="noopener noreferrer">#12</a></span><code class="pr-key">AaKEUXC5m63tdnHQRI70</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="lib/style.js:136" data-pr="12" data-order="22">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/12" target="_blank" rel="noopener noreferrer">#12</a></span><code class="pr-key">AaKEUXC5m63tdnHQRI70</code></div>
 <span class="pr-file">lib/style.js:136</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted applyDeclarations (shared rule/inline declaration merging) and getInlineDeclarations (inline style cache lookup) from computeOwnStyle, removing the duplicated nested loops.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/13" rel="noopener noreferrer">#13</a></span><code class="pr-key">AaKEUXB1m63tdnHQRI7U</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="2" data-file="plugins/cleanupIds.js:157" data-pr="13" data-order="23">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/13" target="_blank" rel="noopener noreferrer">#13</a></span><code class="pr-key">AaKEUXB1m63tdnHQRI7U</code></div>
 <span class="pr-file">plugins/cleanupIds.js:157</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-yellow">2 attempts</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted nextFreeId and removeUnpreservedIds from the root exit handler to bring it under the Cognitive Complexity limit, on top of the earlier helpers.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/14" rel="noopener noreferrer">#14</a></span><code class="pr-key">AaKEUW-9m63tdnHQRI5Z</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/collapseGroups.js:57" data-pr="14" data-order="24">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/14" target="_blank" rel="noopener noreferrer">#14</a></span><code class="pr-key">AaKEUW-9m63tdnHQRI5Z</code></div>
 <span class="pr-file">plugins/collapseGroups.js:57</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted the attribute-move phase into moveAttrsToSingleChild plus predicates (canMoveAttrs, canReceiveClipOrMask), mergeAttr and hasAnimationChild, flattening the exit handler&#39;s nesting.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/15" rel="noopener noreferrer">#15</a></span><code class="pr-key">AaKEUXBim63tdnHQRI66</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/prefixIds.js:143" data-pr="15" data-order="25">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/15" target="_blank" rel="noopener noreferrer">#15</a></span><code class="pr-key">AaKEUXBim63tdnHQRI66</code></div>
 <span class="pr-file">plugins/prefixIds.js:143</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted style-element handling, CSS node prefixing, and per-attribute prefixing (id, class, href, url refs, begin/end) from the enter handler into small helpers, keeping the early-return behavior for empty or unparseable &lt;style&gt;.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/16" rel="noopener noreferrer">#16</a></span><code class="pr-key">AaKEUXB1m63tdnHQRI7V</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="2" data-file="plugins/cleanupIds.js:208" data-pr="16" data-order="26">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/16" target="_blank" rel="noopener noreferrer">#16</a></span><code class="pr-key">AaKEUXB1m63tdnHQRI7V</code></div>
 <span class="pr-file">plugins/cleanupIds.js:208</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-yellow">2 attempts</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Moved the referenced-ID minify loop and the unreferenced-ID removal loop out of root.exit into processReferencedIds and removeUnreferencedIds, bringing the exit callback under the complexity limit.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/17" rel="noopener noreferrer">#17</a></span><code class="pr-key">AaKEUXBom63tdnHQRI67</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/convertOneStopGradients.js:43" data-pr="17" data-order="27">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/17" target="_blank" rel="noopener noreferrer">#17</a></span><code class="pr-key">AaKEUXBom63tdnHQRI67</code></div>
 <span class="pr-file">plugins/convertOneStopGradients.js:43</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted stop collection, href resolution, static stop-color lookup, and the attribute and style-reference replacement loops of the enter handler into five small helpers; enter now uses flat early returns.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/18" rel="noopener noreferrer">#18</a></span><code class="pr-key">AaKEUW_Gm63tdnHQRI5c</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/removeOffCanvasPaths.js:33" data-pr="18" data-order="28">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/18" target="_blank" rel="noopener noreferrer">#18</a></span><code class="pr-key">AaKEUW_Gm63tdnHQRI5c</code></div>
 <span class="pr-file">plugins/removeOffCanvasPaths.js:33</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted findViewBox, parseViewBox, hasVisibleMoveTo and isOutsideViewBox from the enter handler and flattened its nesting with early returns; behaviour is unchanged.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/19" rel="noopener noreferrer">#19</a></span><code class="pr-key">AaKEUW-4m63tdnHQRI5X</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="2" data-file="plugins/convertShapeToPath.js:31" data-pr="19" data-order="29">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/19" target="_blank" rel="noopener noreferrer">#19</a></span><code class="pr-key">AaKEUW-4m63tdnHQRI5X</code></div>
 <span class="pr-file">plugins/convertShapeToPath.js:31</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-yellow">2 attempts</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Split the monolithic enter handler into per-shape helpers (rect, line, poly, circle, ellipse) plus shared numberAttr/replaceWithPath/buildPolyPathData/isConvertibleRect helpers, leaving enter as a flat dispatcher.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/20" rel="noopener noreferrer">#20</a></span><code class="pr-key">AaKEUW_3m63tdnHQRI5t</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/_transforms.js:351" data-pr="20" data-order="30">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/20" target="_blank" rel="noopener noreferrer">#20</a></span><code class="pr-key">AaKEUW_3m63tdnHQRI5t</code></div>
 <span class="pr-file">plugins/_transforms.js:351</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Split optimize() into per-transform helpers (rotate, half-turn rotate, translate, dispatcher) plus an isMergeableRotate predicate, each returning the number of items consumed, which removes the nested switch/continue/index++ logic.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/21" rel="noopener noreferrer">#21</a></span><code class="pr-key">AaKEUXBTm63tdnHQRI63</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/addAttributesToSVGElement.js:65" data-pr="21" data-order="31">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/21" target="_blank" rel="noopener noreferrer">#21</a></span><code class="pr-key">AaKEUXBTm63tdnHQRI63</code></div>
 <span class="pr-file">plugins/addAttributesToSVGElement.js:65</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted addNamedAttribute, addAttributeMap and addAttribute helpers from the svg enter handler, flattening the nested loop/if structure while preserving behaviour (including the null-attribute throw).</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/22" rel="noopener noreferrer">#22</a></span><code class="pr-key">AaKEUXA6m63tdnHQRI6g</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/removeXlink.js:94" data-pr="22" data-order="32">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/22" target="_blank" rel="noopener noreferrer">#22</a></span><code class="pr-key">AaKEUXA6m63tdnHQRI6g</code></div>
 <span class="pr-file">plugins/removeXlink.js:94</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted collectNamespacePrefixes, convertShowAttrs, convertTitleAttrs and convertHrefAttrs from the enter handler in removeXlink, leaving enter as a flat sequence with its two early returns intact.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/23" rel="noopener noreferrer">#23</a></span><code class="pr-key">AaKEUXAzm63tdnHQRI6f</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/cleanupNumericValues.js:46" data-pr="23" data-order="33">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/23" target="_blank" rel="noopener noreferrer">#23</a></span><code class="pr-key">AaKEUXAzm63tdnHQRI6f</code></div>
 <span class="pr-file">plugins/cleanupNumericValues.js:46</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted viewBox rounding, numeric rounding with units, absolute-to-px conversion and final value formatting into four helpers, so the enter handler is now a flat loop.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/24" rel="noopener noreferrer">#24</a></span><code class="pr-key">AaKEUW-Hm63tdnHQRI5D</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/cleanupListOfValues.js:56" data-pr="24" data-order="34">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/24" target="_blank" rel="noopener noreferrer">#24</a></span><code class="pr-key">AaKEUW-Hm63tdnHQRI5D</code></div>
 <span class="pr-file">plugins/cleanupListOfValues.js:56</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted roundElement and roundNumericMatch helpers from the nested roundValues closure and replaced eight repeated attribute if-blocks with a loop over an ordered attribute list.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/25" rel="noopener noreferrer">#25</a></span><code class="pr-key">AaKEUW_qm63tdnHQRI5r</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/removeAttributesBySelector.js:99" data-pr="25" data-order="35">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/25" target="_blank" rel="noopener noreferrer">#25</a></span><code class="pr-key">AaKEUW_qm63tdnHQRI5r</code></div>
 <span class="pr-file">plugins/removeAttributesBySelector.js:99</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted the array-vs-single attribute deletion into a removeAttributes helper using an early return, which removes the deepest nesting from fn.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/26" rel="noopener noreferrer">#26</a></span><code class="pr-key">AaKEUW-om63tdnHQRI5N</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/minifyStyles.js:103" data-pr="26" data-order="36">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/26" target="_blank" rel="noopener noreferrer">#26</a></span><code class="pr-key">AaKEUW-om63tdnHQRI5N</code></div>
 <span class="pr-file">plugins/minifyStyles.js:103</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted the style-element minification loop body from root.exit into a minifyStyleElement helper using early returns, which flattens the nesting in the target function.</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/27" rel="noopener noreferrer">#27</a></span><code class="pr-key">AaKEUW_Bm63tdnHQRI5b</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="plugins/removeUnusedNS.js:18" data-pr="27" data-order="37">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/27" target="_blank" rel="noopener noreferrer">#27</a></span><code class="pr-key">AaKEUW_Bm63tdnHQRI5b</code></div>
 <span class="pr-file">plugins/removeUnusedNS.js:18</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted collectNamespaces and preserveUsedNamespaces helpers from the element enter handler, and dropped a redundant has() check before delete().</p>
 </li>
-<li class="pr">
-<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/28" rel="noopener noreferrer">#28</a></span><code class="pr-key">AaKEUXCxm63tdnHQRI7z</code></div>
+<li class="pr" data-strategy="refactored" data-attempts="1" data-file="lib/path.js:306" data-pr="28" data-order="38">
+<div class="pr-head"><span class="pr-num"><a href="https://github.com/Anurag-S1ngh/svgo/pull/28" target="_blank" rel="noopener noreferrer">#28</a></span><code class="pr-key">AaKEUXCxm63tdnHQRI7z</code></div>
 <span class="pr-file">lib/path.js:306</span>
 <div class="pr-tags"><code class="pr-rule">javascript:S3776</code><span class="pill pill-stone">1 attempt</span><span class="pill pill-green">refactored</span></div>
 <p class="pr-summary">Extracted the combine-commands condition in stringifyPathData into a small canCombineCommands predicate helper, flattening the main loop&#39;s boolean chain.</p>
 </li>
 </ol>
 </section>
-<section class="sec-reverted">
-<h2>Reverted</h2>
+<section id="sec-reverted" class="sec-reverted" aria-labelledby="sec-reverted-title">
+<h2 id="sec-reverted-title">Reverted</h2>
 <ul class="items">
 <li><span><code>AaKEUXAVm63tdnHQRI6A</code> <span class="loc">plugins/convertPathData.js:230</span></span><span class="reason">rejected 3 times; last: source diff is 1690 lines; the cap is 500</span></li>
 </ul>
 </section>
 <footer>
+<p class="footer-links"><a href="https://github.com/Anurag-S1ngh/svgo" target="_blank" rel="noopener noreferrer">Anurag-S1ngh/svgo on GitHub</a> <a href="https://sonarcloud.io/project/overview?id=Anurag-S1ngh_svgo" target="_blank" rel="noopener noreferrer">SonarQube project</a></p>
 <p>All numbers from the shift ledger; only the summary prose is model-written.</p>
 <p>Generated 2026-12-18T01:08:45.125Z</p>
 </footer>
 </main>
+<a class="to-top" href="#top" aria-label="Back to top" title="Back to top">↑</a>
+<script>
+(function () {
+  var list = document.getElementById("pr-list");
+  if (!list) return;
+  var cards = Array.prototype.slice.call(list.querySelectorAll("li.pr"));
+  var chips = Array.prototype.slice.call(document.querySelectorAll("[data-filter-strategy]"));
+  var retry = document.getElementById("pr-retry");
+  var sort = document.getElementById("pr-sort");
+  var shown = document.getElementById("pr-shown");
+  var state = { strategy: "all", retry: false };
+  function apply() {
+    var visible = 0;
+    cards.forEach(function (card) {
+      var ok = (state.strategy === "all" || card.getAttribute("data-strategy") === state.strategy) &&
+        (!state.retry || Number(card.getAttribute("data-attempts")) > 1);
+      if (ok) { card.removeAttribute("hidden"); visible += 1; } else { card.setAttribute("hidden", ""); }
+    });
+    if (shown) shown.textContent = "Showing " + visible + " of " + cards.length;
+  }
+  chips.forEach(function (chip) {
+    chip.addEventListener("click", function () {
+      state.strategy = chip.getAttribute("data-filter-strategy");
+      chips.forEach(function (other) { other.setAttribute("aria-pressed", other === chip ? "true" : "false"); });
+      apply();
+    });
+  });
+  if (retry) retry.addEventListener("click", function () {
+    state.retry = !state.retry;
+    retry.setAttribute("aria-pressed", state.retry ? "true" : "false");
+    apply();
+  });
+  if (sort) sort.addEventListener("change", function () {
+    var mode = sort.value;
+    cards.slice().sort(function (a, b) {
+      if (mode === "file") return a.getAttribute("data-file").localeCompare(b.getAttribute("data-file"));
+      if (mode === "pr") return Number(a.getAttribute("data-pr")) - Number(b.getAttribute("data-pr"));
+      return Number(a.getAttribute("data-order")) - Number(b.getAttribute("data-order"));
+    }).forEach(function (card) { list.appendChild(card); });
+  });
+})();
+</script>
 </body>
 </html>
