@@ -8,6 +8,23 @@ Nit works a night shift on exactly that. For each complex function it **pins** t
 
 Target in this repo: a fork of [svgo](https://github.com/svg/svgo) — [`Anurag-S1ngh/svgo`](https://github.com/Anurag-S1ngh/svgo) (40 SonarQube S3776 findings in `lib/` and `plugins/`).
 
+## Results
+
+One unattended **6h 30m** shift (17 Dec 18:38 → 18 Dec 01:08 UTC), started and left alone — no restarts needed:
+
+| | |
+| --- | --- |
+| Functions refactored | **39 of 40** (0 skipped, 0 failed, 1 reverted) |
+| Draft PRs | **39** on [`Anurag-S1ngh/svgo`](https://github.com/Anurag-S1ngh/svgo/pulls?q=is%3Apr+is%3Aopen+is%3Adraft) — each with the complexity finding gone, 0 new issues, the full suite ×3 including the pins, eslint/prettier/tsc and the quality gate passing |
+| Reverted | 1 — `plugins/convertPathData.js:230` — rolled back to its accepted pins after 3 attempts (the last changed 1,690 lines, over the 500-line diff cap) |
+| Estimated cost | **$19.02** (cap $60) |
+| Patrol | every 30 min once the queue was done; 0 new targets |
+| Run log | [`runs/shift-2026-12-17T18-38-44-378Z-c9d04749.jsonl`](runs/shift-2026-12-17T18-38-44-378Z-c9d04749.jsonl) · [morning report](runs/shift-2026-12-17T18-38-44-378Z-c9d04749.report.md) · [HTML](runs/shift-2026-12-17T18-38-44-378Z-c9d04749.report.html) |
+
+The shift's queue was the 12 targets still without a PR from the earlier test shift (the 11 it had not reached and the 1 wrongly reverted by a bug fixed in `7818bc5`). It then stayed on patrol; patrol found the 28 targets that already had open PRs (SonarQube still reports them on `main`, because nothing is merged) and re-ran them, which is why the report lists 39 PRs. Patrol now skips targets that already have an open draft PR.
+
+An earlier **2h 23m** test shift is also in `runs/` (`shift-2026-12-17T16-15-14-797Z-49033b88.*`): it opened 28 PRs, survived **2 real `kill -9`s** — each time the supervisor restarted the process and the shift resumed mid-step from the checkpointed workflow — and was stopped by the operator before the queue was finished.
+
 ## The crew
 
 ```mermaid

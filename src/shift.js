@@ -250,9 +250,13 @@ class Shift {
 
   async patrolOnce() {
     try {
-      const fresh = this.ledger.append(await this.source());
+      // Only genuinely new work: findings whose branch already has an open draft PR (from an earlier
+      // shift, or unmerged on the target) are waiting for review, not for another run.
+      const { queue, existing } = await this.withoutOpenPrs(await this.source());
+      const fresh = this.ledger.append(queue);
       for (const f of fresh) this.findingsByKey.set(f.key, f);
-      this.log("patrol.checked", { agent: "triage", newFindings: fresh.length, message: `${fresh.length} new target(s)` });
+      const awaiting = existing.length ? ` (${existing.length} already have an open draft PR)` : "";
+      this.log("patrol.checked", { agent: "triage", newFindings: fresh.length, awaitingReview: existing.length, message: `${fresh.length} new target(s)${awaiting}` });
       if (fresh.length) await this.workQueue();
     } catch (error) {
       this.log("patrol.error", { agent: "triage", reason: String(error?.message ?? error).slice(0, 500) });
