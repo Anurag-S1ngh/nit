@@ -7,7 +7,8 @@
     "start": "node src/shift.js",
     "start:stub": "NIT_MODE=stub node src/shift.js",
     "start:live": "NIT_MODE=live node src/shift.js",
-    "night-shift": "NIT_MODE=live scripts/night-shift.sh"
+    "night-shift": "NIT_MODE=live scripts/night-shift.sh",
+    "index": "node scripts/shift-index.js"
   },
   "keywords": [],
   "author": "",
