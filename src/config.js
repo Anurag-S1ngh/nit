@@ -74,6 +74,13 @@ export function loadConfig(overrides = {}) {
     /** Stay on duty this long: after the queue is done, patrol SonarQube for new targets. */
     dutyHours: num("NIT_DUTY_HOURS", 0),
     patrolMinutes: num("NIT_PATROL_MINUTES", 30),
+    /** Circuit breaker: auto-pause after this many consecutive failed/reverted items (0 disables). */
+    maxConsecutiveFailures: int("NIT_MAX_CONSECUTIVE_FAILURES", 3),
+    /** Auto-pause once spend reaches this percentage of the shift cap (0 disables). */
+    budgetAlertPercent: num("NIT_BUDGET_ALERT_PERCENT", 80),
+    /** Watchdog: flag a stall when no (non-watchdog) log event appears for this many minutes. */
+    watchdogStallMinutes: num("NIT_WATCHDOG_STALL_MIN", 45),
+    watchdogIntervalSeconds: num("NIT_WATCHDOG_INTERVAL_S", 30),
     /** Diff guard: cap on changed source lines per refactor. */
     maxSourceDiffLines: int("NIT_MAX_SOURCE_LINES", 500),
     /** Optional Discord/Slack-compatible webhook for the morning report. */

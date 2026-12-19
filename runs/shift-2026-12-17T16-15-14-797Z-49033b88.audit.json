@@ -3,12 +3,12 @@
   "project": "Nit",
   "shiftId": "shift-2026-12-17T16-15-14-797Z-49033b88",
   "logSha256": "032a15d6c23d163c245de7f2a273df2a1537421a68806c8e046bd93ff5fa83a9",
-  "auditedAt": "2026-12-19T19:54:35.399Z",
+  "auditedAt": "2026-12-19T21:42:57.934Z",
   "ok": true,
   "passed": 4,
   "warned": 0,
   "failed": 0,
-  "skipped": 1,
+  "skipped": 2,
   "expectedPrs": 28,
   "checks": [
     {
@@ -25,6 +25,11 @@
       "id": "report",
       "status": "ok",
       "detail": "HTML fingerprint matches run log (032a15d6c23d…) · 28 PR card(s) & links match"
+    },
+    {
+      "id": "evidence",
+      "status": "skip",
+      "detail": "no local ledger for this shift (log-only audit)"
     },
     {
       "id": "github",

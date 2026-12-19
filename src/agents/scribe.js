@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { buildReport } from "../report.js";
 import { parseResult, runTirion } from "../live/tirion.js";
 
-export const PROJECT = { name: "Nit", tagline: "Overnight agents that untangle complex code without changing what it does.", targetRepo: "Anurag-S1ngh/svgo", unit: "target" };
+export const PROJECT = { name: "Nit", tagline: "Overnight agents that untangle complex code without changing what it does.", targetRepo: "Anurag-S1ngh/svgo", unit: "target", strategies: null };
 
 export function readEvents(file) {
   if (!existsSync(file)) return [];

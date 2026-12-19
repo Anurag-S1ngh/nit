@@ -3,9 +3,9 @@
   "project": "Nit",
   "shiftId": "shift-2026-12-17T18-38-44-378Z-c9d04749",
   "logSha256": "cef000c2e720e54d579ac703717640a4e7e6c8bbd286438558efa2b2da3868cb",
-  "auditedAt": "2026-12-19T19:54:35.391Z",
+  "auditedAt": "2026-12-19T21:42:57.925Z",
   "ok": true,
-  "passed": 5,
+  "passed": 6,
   "warned": 0,
   "failed": 0,
   "skipped": 0,
@@ -25,6 +25,11 @@
       "id": "report",
       "status": "ok",
       "detail": "HTML fingerprint matches run log (cef000c2e720…) · 39 PR card(s) & links match"
+    },
+    {
+      "id": "evidence",
+      "status": "ok",
+      "detail": "39 PR proof(s) consistent · 0 with captured diff evidence"
     },
     {
       "id": "github",

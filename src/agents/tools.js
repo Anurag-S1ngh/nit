@@ -155,8 +155,10 @@ export function createTools(config, findingsByKey, ctx) {
       const f = finding(key);
       const attempt = attemptOf(raw);
       if (config.mode !== "live") {
+        const strategy = config.strategyOverride || "refactored";
         await stubWork("surgeon", "refactor", key, extra(attempt));
-        return { key, attempt, outcome: "refactored" };
+        ctx.patch(key, { strategy, summary: `stub ${strategy} refactor` });
+        return { key, attempt, outcome: "refactored", strategy };
       }
       const entry = ctx.entry(key);
       effect("surgeon", "refactor", key, { phase: "start", attempt });
@@ -169,13 +171,14 @@ export function createTools(config, findingsByKey, ctx) {
         feedback,
         resume: entry.surgeonSessionId,
         previousSessionCostUsd: entry.surgeonSessionCostUsd,
+        strategyOverride: config.strategyOverride || null,
         onBackoff: (info) => ctx.log("tirion.backoff", { agent: "surgeon", key, ...info })
       });
       ctx.addCost(key, run.costUsd ?? 0);
       ctx.patch(key, {
         surgeonSessionId: run.sessionId ?? entry.surgeonSessionId,
         surgeonSessionCostUsd: run.sessionCostUsd ?? entry.surgeonSessionCostUsd,
-        strategy: run.result?.outcome ?? null,
+        strategy: config.strategyOverride || run.result?.outcome || null,
         summary: run.result?.summary ?? null
       });
       effect("surgeon", "refactor", key, { phase: "end", attempt, outcome: run.result?.outcome, costUsd: run.costUsd });
