@@ -285,7 +285,9 @@ export function createTools(config, findingsByKey, ctx) {
       const attempt = attemptOf(raw);
       if (config.mode !== "live") {
         await stubWork("verifier", "open_pr", key, { idempotencyKey: `nit/${key}`, ...extra(attempt) });
-        return { key, url: `https://github.com/example/pull/stub-${key}`, draft: true };
+        const url = `https://github.com/example/pull/stub-${key}`;
+        ctx.patch(key, { pr: { url, number: null, state: "draft", reused: false } });
+        return { key, url, draft: true };
       }
       effect("verifier", "open_pr", key, { phase: "start", attempt, idempotencyKey: `nit/${key}` });
       const dir = worktreeFor(config, key);

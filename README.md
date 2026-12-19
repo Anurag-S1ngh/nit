@@ -102,7 +102,7 @@ echo "<sonar token>" > ~/.sonar-token && chmod 600 ~/.sonar-token
 One-time SonarQube setup for the target project: make `nit/*` branches long-lived (`sonar.branch.longLivedBranches.regex=(branch|release)-.*|nit/.*`).
 
 ```bash
-npm test                   # 115 tests: guard, SonarQube diff, retries/revert, pull-the-plug, evidence, controls, doctor, plan, audit, report…
+npm test                   # 116 tests: guard, SonarQube diff, retries/revert, pull-the-plug, evidence, controls, doctor, plan, audit, report…
 npm run start:stub         # whole pipeline with fake side effects
 npm run doctor              # preflight the live setup before spending anything
 NIT_MAX_FINDINGS=2 npm run start:live        # two real refactors
