@@ -102,11 +102,33 @@ echo "<sonar token>" > ~/.sonar-token && chmod 600 ~/.sonar-token
 One-time SonarQube setup for the target project: make `nit/*` branches long-lived (`sonar.branch.longLivedBranches.regex=(branch|release)-.*|nit/.*`).
 
 ```bash
-npm test                   # 58 tests: guard, SonarQube diff, retries/revert, pull-the-plug, report…
+npm test                   # 94 tests: guard, SonarQube diff, retries/revert, pull-the-plug, evidence, controls, doctor, plan, audit, report…
 npm run start:stub         # whole pipeline with fake side effects
+npm run doctor              # preflight the live setup before spending anything
 NIT_MAX_FINDINGS=2 npm run start:live        # two real refactors
 NIT_DUTY_HOURS=6.5 npm run night-shift       # the real thing, supervised
 ```
+
+## Operate & verify
+
+Every attempt that passes the Gatekeeper also records its evidence in the ledger: the guarded refactor diff (capped, with truncation noted), diffstat, changed files, line coverage parsed from vitest's lcov report and the accepted pin cases (plus the SonarQube verdict and commits). New reports show the diff inside each PR's proof drawer.
+
+```bash
+npm run doctor              # preflight: Node, budgets, Tirion, gh + fork, SonarQube token/API/long-lived branches, target, worktrees, state lock, npx, webhook
+NIT_MODE=live npm run plan            # read-only queue: ranked targets, skips branches with an open PR, estimates spend from the last ledger
+NIT_MODE=live npm run plan -- --write    # also writes runs/plan.md (add --json for machines)
+npm run audit               # verify a shift: log ↔ ledger ↔ report fingerprint/cards ↔ GitHub drafts ↔ SonarQube branches & gates
+npm run audit -- shift-2026-12-17T16-15-14-797Z-49033b88   # archived shift (log-only ledger check)
+npm run audit -- --offline  # skip GitHub/SonarQube
+npm run status              # progress, spend, current target, pause/stop flags (--json); `npm run live` for the browser dashboard
+npm run pause               # hold before the next target/attempt (in-place; resumable)
+npm run unpause             # release the hold
+npm run stop                # graceful stop: finishes the in-flight attempt, writes the report, exits 0; the shift stays resumable
+```
+
+- **Lock**: `.state/shift.pid` names the live process; a second shift on the same state dir refuses to start, and a stale lock left by `kill -9` is ignored and replaced.
+- **Graceful stop vs kill -9**: `npm run stop` (or `SIGTERM`/`SIGINT`) stops before the next attempt, records `stoppedReason`, writes the report with the unfinished targets still listed and leaves the ledger resumable — `npm run start` / `npm run night-shift` picks up where it stopped. `kill -9` still works: the supervisor restarts and resumes from checkpoints.
+- **Audit checks**: log integrity (JSONL, no secrets), ledger ↔ terminal events / restarts / cost / finish counts, HTML run-log fingerprint + PR card/link count vs the log and Markdown, each PR present on the fork as a draft on `nit/<key>`, and SonarQube: finding gone on `nit/<key>`, gate OK on `nit-gate/<key>`, non-PR targets still open on main. Warnings (e.g. a human merged a draft after the report) still pass; hard mismatches exit 1.
 
 ## Configuration
 
@@ -134,7 +156,8 @@ Read from the environment in `src/config.js` (see `.env.example`).
 
 | Path | What it holds |
 | --- | --- |
-| `.state/ledger.json` | Queue and per-target status (`ranked → pinning → pinned → refactoring → verified → pr_opened`, or `reverted` / `skipped` / `failed`), attempts, pin and refactor commits, costs, rejections, results. |
+| `.state/ledger.json` | Queue and per-target status (`ranked → pinning → pinned → refactoring → verified → pr_opened`, or `reverted` / `skipped` / `failed`), attempts, pin and refactor commits, costs, rejections, results, evidence (diff, diffstat, changed files, coverage, pin cases). |
+| `.state/shift.pid`, `.state/PAUSE`, `.state/STOP` | Live-process lock, pause sentinel and graceful-stop sentinel used by `npm run status\|pause\|unpause\|stop`. |
 | `.state/shifts/<shiftId>/checkpoints/<key>.a<n>.json`, `…/journal/<key>.a<n>.json` | Omega checkpoint and durable tool journal per attempt. |
 | `.state/worktrees/<key>/` | The target's git worktree (branch `nit/<key>`). |
 | `.state/sonar/baseline.json` | Baseline issue counts per base commit. |

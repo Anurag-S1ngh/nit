@@ -1,7 +1,8 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
 import { tool } from "@future-agi/omega-core";
+import { buildEvidence, stubEvidence } from "../evidence.js";
 import { checkDiff } from "../guard.js";
 import { changedFiles, commitAll, detachedWorktree, diffStat, diffText, freshWorktree, git, worktreeFor } from "../live/git.js";
 import { openDraftPr } from "../live/github.js";
@@ -206,17 +207,15 @@ export function createTools(config, findingsByKey, ctx) {
       if (config.mode !== "live") {
         await stubWork("verifier", "verify_refactor", key, extra(attempt));
         if (attempt <= (config.stubReject[key] ?? 0)) throw reject(key, attempt, "tests", "gate", `stub rejection ${attempt}`);
+        ctx.patch(key, { evidence: stubEvidence(f, "// deeply nested branch (stub)", ["const outcome = simplify(branch);", "return outcome;"]) });
         return { key, attempt, passed: true, runs: 3 };
       }
       effect("verifier", "verify_refactor", key, { phase: "start", attempt });
       const entry = ctx.entry(key);
       const dir = worktreeFor(config, key);
-      const guard = checkDiff({
-        allowed: [f.file],
-        changed: await changedFiles(dir, entry.pinsCommit),
-        diff: await diffText(dir, entry.pinsCommit),
-        maxSourceLines: config.maxSourceDiffLines
-      });
+      const files = await changedFiles(dir, entry.pinsCommit);
+      const diff = await diffText(dir, entry.pinsCommit);
+      const guard = checkDiff({ allowed: [f.file], changed: files, diff, maxSourceLines: config.maxSourceDiffLines });
       if (!guard.ok) {
         effect("verifier", "verify_refactor", key, { phase: "end", attempt, passed: false, guard: guard.violations });
         throw reject(key, attempt, "guard", "gate", guard.violations.join("; "), `The diff guard rejected the change (pins are read-only; only ${f.file} may change):\n- ${guard.violations.join("\n- ")}`);
@@ -231,6 +230,14 @@ export function createTools(config, findingsByKey, ctx) {
         const failed = lint.results.filter((r) => !r.passed);
         throw reject(key, attempt, "static", "gate", `${failed.map((r) => r.name).join(", ")} failed`, failed.map((r) => `${r.name}:\n${r.output}`).join("\n"));
       }
+      const evidence = buildEvidence({
+        diff,
+        diffStat: await diffStat(dir, entry.pinsCommit),
+        filesChanged: files,
+        lcovText: readCoverage(join(coverageDir(key), "lcov.info")),
+        extra: { pinCases: Number(entry.pinCases) || null, pinFile: pinFileFor(key), pinsCommit: entry.pinsCommit ?? null }
+      });
+      ctx.patch(key, { evidence });
       return { key, attempt, passed: true, ...tests };
     }
   });
@@ -301,6 +308,7 @@ export function createTools(config, findingsByKey, ctx) {
 }
 
 const attemptSuffix = (attempt) => (attempt > 1 ? ` (attempt ${attempt})` : "");
+const readCoverage = (file) => (existsSync(file) ? readFileSync(file, "utf8") : "");
 const describeCondition = (c) => `${c.metric}=${c.actual} (threshold ${c.threshold})`;
 
 function rejectionSummary(rejections = []) {
