@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "project": "Nit",
+  "shiftId": "shift-2026-12-17T16-15-14-797Z-49033b88",
+  "logSha256": "032a15d6c23d163c245de7f2a273df2a1537421a68806c8e046bd93ff5fa83a9",
+  "auditedAt": "2026-12-19T19:54:35.399Z",
+  "ok": true,
+  "passed": 4,
+  "warned": 0,
+  "failed": 0,
+  "skipped": 1,
+  "expectedPrs": 28,
+  "checks": [
+    {
+      "id": "log",
+      "status": "ok",
+      "detail": "264 events · 0 malformed · no secrets"
+    },
+    {
+      "id": "ledger",
+      "status": "skip",
+      "detail": "no local ledger for this shift (log-only audit)"
+    },
+    {
+      "id": "report",
+      "status": "ok",
+      "detail": "HTML fingerprint matches run log (032a15d6c23d…) · 28 PR card(s) & links match"
+    },
+    {
+      "id": "github",
+      "status": "ok",
+      "detail": "28 draft PR(s) open on Anurag-S1ngh/svgo · head branches match nit/*"
+    },
+    {
+      "id": "sonar",
+      "status": "ok",
+      "detail": "28 finding(s) gone on nit/* branches · gates OK on nit-gate/* · 1/1 non-PR finding(s) still open on main"
+    }
+  ]
+}
